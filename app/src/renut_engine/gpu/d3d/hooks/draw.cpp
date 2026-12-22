@@ -13,6 +13,7 @@
  * command buffer records its draws, clears and resolves (command_buffers.h)
  * instead. Neither takes State().mutex here.
  */
+#include <array>
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -140,11 +141,89 @@ bool ReadVector4(u32 va, float out[4]) {
   return true;
 }
 
+// legomovie-nx (2026-12-22, the title screen's panels: whole atlases where the emulated GPU draws their sub-rectangles):
+// legomovie_diag_game_c23 logs, on the game's thread at its draw call, the guest device's vertex constants c23 / c24 (the
+// UI shader's UV rows, g_MaterialVS(7/8)), c73 and the vertex pending mask, once for each new c23 / c24 pair (64 at most):
+// whether the device holds the sub-rectangles Renut's draw did not get.
+REXCVAR_DEFINE_BOOL(legomovie_diag_game_c23, false, "Renut",
+                    "Diagnostic: the guest device's c23 / c24 / c73 at the game's draw calls, each new pair once");
+namespace {
+void LogGameC23(u32 device, const char *where) {
+  static const bool on = REXCVAR_GET(legomovie_diag_game_c23);
+  if (!on)
+    return;
+  static std::mutex lock;
+  static std::vector<std::array<u32, 8>> seen;
+  const auto *w = GuestPtr<const be_u32>(device);
+  if (!w)
+    return;
+  const u32 f = (0x480 + 0x300) / 4;  // VertexShaderF[0]
+  std::array<u32, 8> key{};
+  for (u32 i = 0; i < 8; ++i)
+    key[i] = w[f + 23 * 4 + i];
+  std::lock_guard<std::mutex> guard(lock);
+  if (seen.size() >= 64 || std::find(seen.begin(), seen.end(), key) != seen.end())
+    return;
+  seen.push_back(key);
+  auto fl = [&](u32 index) {
+    const u32 bits = w[f + index];
+    float v;
+    std::memcpy(&v, &bits, 4);
+    return v;
+  };
+  const u64 pending = (u64(u32(w[0])) << 32) | u32(w[1]);
+  RGPU_INFO("[gamec23] {}: c23=({} {} {} {}) c24=({} {} {} {}) c73=({} {} {} {}) vs pending {:016X}", where,
+            fl(92), fl(93), fl(94), fl(95), fl(96), fl(97), fl(98), fl(99), fl(292), fl(293), fl(294), fl(295), pending);
+}
+// The same key: each new vertex shader object's load table, as the XDK's shader flush (LEGO's 83159230, called from
+// 83159420 with the object + 872 and its physical part's address at + 32) walks it: entries of {u16 first register,
+// u16 count, u32 offset into the physical part}, each sent to the GPU as a LOAD_ALU_CONSTANT.
+void LogShaderLoadTable(u32 device, u32 primitive, u32 count, const char *where) {
+  static const bool on = REXCVAR_GET(legomovie_diag_game_c23);
+  if (!on)
+    return;
+  const u32 vs = LoadU32(device + d3d::kDeviceOffsetVertexShader);
+  if (!vs)
+    return;
+  static std::mutex lock;
+  static std::vector<u32> seen;
+  std::lock_guard<std::mutex> guard(lock);
+  if (seen.size() >= 96 || std::find(seen.begin(), seen.end(), vs) != seen.end())
+    return;
+  seen.push_back(vs);
+  const u32 table = vs + 872, physical = LoadU32(vs + 32);
+  const u32 off = LoadU32(table + 20);
+  std::string text;
+  if (off) {
+    const u32 t = table + off;
+    u32 at = t + 20;
+    const u32 end = at + LoadU32(t + 16);
+    for (u32 n = 0; at < end && n < 16; ++n) {
+      const u32 head = LoadU32(at), data = LoadU32(at + 4) + physical;
+      const u32 reg = head >> 16, regs = head & 0xFFFF;
+      at += 8;
+      text += fmt::format(" [r{} x{} @{:08X}:", reg, regs, data);
+      for (u32 i = 0; i < std::min(regs, 3u) * 4; ++i) {
+        const u32 bits = LoadU32(data + i * 4);
+        float v;
+        std::memcpy(&v, &bits, 4);
+        text += fmt::format(" {}", v);
+      }
+      text += "]";
+    }
+  }
+  RGPU_INFO("[vstable] {} prim {} count {}: vs {:08X} physical {:08X} table offset {:X}:{}", where, primitive, count, vs,
+            physical, off, text.empty() ? " none" : text);
+}
+}  // namespace
+
 // void D3DDevice_DrawVertices(D3DDevice*, D3DPRIMITIVETYPE, UINT StartVertex,
 //                             UINT VertexCount) [0x821FB880]
 void D3DDevice_DrawVertices_hook(u32 device, u32 primitive, u32 start_vertex, u32 vertex_count) {
   if (!Active())
     return;
+  LogGameC23(device, "DrawVertices");  // legomovie-nx
+  LogShaderLoadTable(device, primitive, vertex_count, "DrawVertices");
   DrawCall call;
   call.primitive = primitive;
   call.start_vertex = start_vertex;
@@ -252,6 +331,8 @@ void D3DDevice_DrawIndexedVerticesUP_hook(u32 device, u32 primitive, u32 min_ver
 // device, so the draw's state is captured now and its vertices copied at the
 // device's next hook (FlushDeferredVertices).
 u32 D3DDevice_BeginVertices_hook(u32 device, u32 primitive, u32 vertex_count, u32 stride) {
+  LogGameC23(device, "BeginVertices");  // legomovie-nx
+  LogShaderLoadTable(device, primitive, vertex_count, "BeginVertices");
   const u64 bytes = u64(vertex_count) * stride;
   if (!bytes || bytes > VerticesScratchSize())
     return 0;

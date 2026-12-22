@@ -10,6 +10,8 @@
  */
 
 #include <algorithm>
+#include <array>
+#include <vector>
 #include <cinttypes>
 #include <cmath>
 #include <cstring>
@@ -36,6 +38,14 @@
 #include <rex/system/user_module.h>
 
 REXCVAR_DEFINE_BOOL(vsync, true, "GPU", "Enable vertical sync");
+
+// legomovie-nx (2026-12-22, the title screen's panels on Renut: whole UI atlases where this emulated GPU draws their
+// sub-rectangles): the draws that sample one of these texture base addresses (hex, comma separated) in fetch slot 0
+// log their vertex constants c16-c31 and c72-c75 and the slot's fetch words as this GPU holds them at the draw, 48
+// draws at most. Diagnostics only.
+REXCVAR_DEFINE_STRING(legomovie_diag_xenos_atlas, "", "GPU",
+                      "Diagnostic: hex texture base addresses (or \"quads\": 4-vertex draws of a DXT5 slot 0); those draws "
+                      "log their vertex constants");
 
 // Port 770 (2026-12-14, upstream ReXGlue SDK v0.15.0, its d3c0c71b of 2026-12-13, with Graine25; BSD 3-Clause).
 REXCVAR_DEFINE_BOOL(ring_publish_before_wait, true, "GPU",
@@ -1477,6 +1487,49 @@ bool CommandProcessor::ExecutePacketType3Draw(memory::RingBuffer* reader, uint32
 
       bool major_mode_explicit =
           xenos::IsMajorModeExplicit(vgt_draw_initiator.major_mode, vgt_draw_initiator.prim_type);
+      {  // legomovie-nx: legomovie_diag_xenos_atlas
+        static const std::string atlas = REXCVAR_GET(legomovie_diag_xenos_atlas);
+        static uint32_t atlas_logged = 0;
+        if (!atlas.empty() && atlas_logged < 96) {
+          const uint32_t* v = register_file_->values;
+          const uint32_t base = v[XE_GPU_REG_SHADER_CONSTANT_FETCH_00_0 + 1] & 0xFFFFF000u;
+          const bool shape = atlas == "quads" && uint32_t(vgt_draw_initiator.num_indices) == 4 &&
+                             (v[XE_GPU_REG_SHADER_CONSTANT_FETCH_00_0 + 1] & 0x3F) == 0x14;  // DXT4_5
+          if (shape || atlas.find(fmt::format("{:08X}", base)) != std::string::npos) {
+            static std::vector<std::array<uint32_t, 14>> atlas_seen;
+            std::array<uint32_t, 14> key{};
+            for (uint32_t i = 0; i < 6; ++i) key[i] = v[XE_GPU_REG_SHADER_CONSTANT_FETCH_00_0 + i];
+            for (uint32_t i = 0; i < 8; ++i) key[6 + i] = v[XE_GPU_REG_SHADER_CONSTANT_000_X + 92 + i];
+            if (std::find(atlas_seen.begin(), atlas_seen.end(), key) != atlas_seen.end()) goto atlas_done;
+            atlas_seen.push_back(key);
+            ++atlas_logged;
+            auto f = [&](uint32_t i) {
+              float x;
+              std::memcpy(&x, &v[XE_GPU_REG_SHADER_CONSTANT_000_X + i], 4);
+              return x;
+            };
+            std::string text;
+            for (uint32_t c : {16u, 17u, 18u, 19u, 20u, 21u, 22u, 23u, 24u, 25u, 72u, 73u, 74u, 75u})
+              text += fmt::format(" c{}=({} {} {} {})", c, f(c * 4), f(c * 4 + 1), f(c * 4 + 2), f(c * 4 + 3));
+            const uint32_t* t = &v[XE_GPU_REG_SHADER_CONSTANT_FETCH_00_0];
+            REXGPU_INFO("[xenos atlas] prim {} count {} fetch {:08X} {:08X} {:08X} {:08X} {:08X} {:08X}:{}",
+                        uint32_t(vgt_draw_initiator.prim_type), uint32_t(vgt_draw_initiator.num_indices), t[0], t[1],
+                        t[2], t[3], t[4], t[5], text);
+            const uint32_t vf0 = v[XE_GPU_REG_SHADER_CONSTANT_FETCH_00_0 + 190];
+            const uint32_t vf1 = v[XE_GPU_REG_SHADER_CONSTANT_FETCH_00_0 + 191];
+            std::string words;
+            if (const uint8_t* d = memory_->TranslatePhysical<const uint8_t*>(vf0 & 0x1FFFFFFCu)) {
+              for (uint32_t i = 0; i < 36; ++i) {
+                uint32_t w;
+                std::memcpy(&w, d + i * 4, 4);
+                words += fmt::format(" {:08X}", w);
+              }
+            }
+            REXGPU_INFO("[xenos atlas]   vertex fetch 95 {:08X} {:08X}, raw words of 4 vertices:{}", vf0, vf1, words);
+          }
+        atlas_done:;
+        }
+      }
       draw_succeeded = IssueDraw(vgt_draw_initiator.prim_type, vgt_draw_initiator.num_indices,
                                  is_indexed ? &index_buffer_info : nullptr, major_mode_explicit);
       if (!draw_succeeded) {

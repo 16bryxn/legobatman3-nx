@@ -136,6 +136,18 @@ REXCVAR_DEFINE_STRING(banjo_renut_diag_stream_dump_vs, "", "Banjo/Renut",
                       "Diagnostic: log the vertex streams of draws with this vertex shader (hex hash): guest and "
                       "converted words of the first vertices ([streamdump], first 16 binds)");
 // Port 444 (2026-11-30; Theft4-NX's U12 / U13, the audit's F6): see LogPsConstants.
+// legomovie-nx (2026-12-22, the title screen's scrambled panels): the vertex constants FIRST..LAST of every draw of
+// vertex shader HASH in the draw log's frames (banjo_renut_diag_draw_log_s), as the guest device holds them.
+REXCVAR_DEFINE_STRING(legomovie_diag_vs_constants, "", "Renut",
+                      "Diagnostic: HASH:FIRST-LAST, the vertex constants of each draw of that vertex shader in the "
+                      "draw log's frames ([vsconst]); empty = off");
+// legomovie-nx (2026-12-22, the same panels): the guest bytes of a texture, untiled with TiledOffset2D and byte-swapped
+// as its endian field says, written as a .dds (BC1-BC3 base level only) the first time a draw log frame samples it: what
+// guest memory holds, apart from Renut's upload path.
+REXCVAR_DEFINE_STRING(legomovie_diag_texture_dump, "", "Renut",
+                      "Diagnostic: hex physical base addresses (comma separated) of DXT textures whose base level is "
+                      "written from guest memory as legomovie_tex_<base>.dds in the working folder, once each, in the "
+                      "draw log's frames; empty = off");
 REXCVAR_DEFINE_STRING(renut_diag_ps_constants, "", "Renut",
                       "Diagnostic: \"HASH:FIRST-LAST\" logs every 5 s the float constants FIRST..LAST (0-255) the draws "
                       "of pixel shader HASH (hex) read, as the game wrote them ([psconst]), then that shader's texture "
@@ -7747,6 +7759,71 @@ bool FillFirstPassSkipOn_slow_() {
 #endif
 }
 
+// legomovie-nx (2026-12-22): legomovie_diag_texture_dump. A DXT1 / DXT2_3 / DXT4_5 texture's base level as guest
+// memory holds it (tiled or linear, its endian swap undone) into a DDS file, once per listed base address.
+void DumpTextureLegoMovie(const TextureFetch &fetch) {
+  static const std::string list = REXCVAR_GET(legomovie_diag_texture_dump);
+  if (list.empty())
+    return;
+  const u32 base = u32(fetch.BasePage()) << 12;
+  char key[16];
+  std::snprintf(key, sizeof(key), "%08X", base);
+  if (list.find(key) == std::string::npos)
+    return;
+  static std::mutex lock;
+  static std::vector<u32> done;
+  std::lock_guard<std::mutex> guard(lock);
+  if (std::find(done.begin(), done.end(), base) != done.end())
+    return;
+  done.push_back(base);
+  const u32 format = fetch.dword[1] & 0x3F;
+  const u32 block_bytes = format == 0x12 ? 8u : 16u;  // DXT1 8, DXT2_3 / DXT4_5 16
+  if (format != 0x12 && format != 0x13 && format != 0x14) {
+    RGPU_WARN("[texdump] {}: format {} is not DXT1-5, not written", key, format);
+    return;
+  }
+  const u32 width = (fetch.dword[2] & 0x1FFF) + 1, height = ((fetch.dword[2] >> 13) & 0x1FFF) + 1;
+  const u32 wb = (width + 3) / 4, hb = (height + 3) / 4;
+  const u32 pitch_blocks = std::max(fetch.PitchTexels() / 4, wb);
+  const u8 *guest = GuestPhysicalPtr<const u8>(base);
+  std::vector<u8> out(size_t(wb) * hb * block_bytes);
+  const u32 log2 = block_bytes == 8 ? 3u : 4u;
+  const u32 endian = fetch.Endian();
+  for (u32 y = 0; y < hb; ++y) {
+    for (u32 x = 0; x < wb; ++x) {
+      const u32 at = fetch.Tiled() ? TiledOffset2D(x, y, pitch_blocks, log2) : (y * pitch_blocks + x) * block_bytes;
+      u8 *d = &out[(size_t(y) * wb + x) * block_bytes];
+      std::memcpy(d, guest + at, block_bytes);
+      for (u32 i = 0; i < block_bytes; i += 4) {  // 1 8in16, 2 8in32, 3 16in32
+        u8 t[4] = {d[i], d[i + 1], d[i + 2], d[i + 3]};
+        if (endian == 1) { d[i] = t[1]; d[i + 1] = t[0]; d[i + 2] = t[3]; d[i + 3] = t[2]; }
+        if (endian == 2) { d[i] = t[3]; d[i + 1] = t[2]; d[i + 2] = t[1]; d[i + 3] = t[0]; }
+        if (endian == 3) { d[i] = t[2]; d[i + 1] = t[3]; d[i + 2] = t[0]; d[i + 3] = t[1]; }
+      }
+    }
+  }
+  uint32_t header[32] = {};
+  header[0] = 0x20534444;  // "DDS "
+  header[1] = 124;
+  header[2] = 0x1 | 0x2 | 0x4 | 0x1000 | 0x80000;  // caps, height, width, pixel format, linear size
+  header[3] = height;
+  header[4] = width;
+  header[5] = u32(out.size());
+  header[19] = 32;
+  header[20] = 0x4;  // FOURCC
+  header[21] = format == 0x12 ? 0x31545844u : format == 0x13 ? 0x33545844u : 0x35545844u;  // DXT1 / DXT3 / DXT5
+  header[27] = 0x1000;
+  char name[64];
+  std::snprintf(name, sizeof(name), "legomovie_tex_%s.dds", key);
+  if (FILE *f = std::fopen(name, "wb")) {
+    std::fwrite(header, 1, sizeof(header), f);
+    std::fwrite(out.data(), 1, out.size(), f);
+    std::fclose(f);
+  }
+  RGPU_INFO("[texdump] {} {}x{} format {} {} pitch {} blocks, endian {} -> {}", key, width, height, format,
+            fetch.Tiled() ? "tiled" : "linear", pitch_blocks, endian, name);
+}
+
 // pgr4-nx (2026-12-08, renut_reuse_census, off; the 24.4 ms goal's next ideas): how often what a draw makes again was
 // made already, the bases of a memo each would be. [0] fetch data uploads (UploadVertexFetchData's, a mask with no
 // Draw*UP or tessellation data), [1] of them the same mask and fetch words as one of the last 32 in this kick interval,
@@ -8013,8 +8090,12 @@ ReuseRing g_reuse_fetch, g_reuse_textures;
     }
     const TextureFetch &fetch = *fetch_in;
     if (DrawLogFrameLocked(TextureFrameLocked())) [[unlikely]]  // port 608 (kanelynch-nx): what the next draw samples
-      RGPU_INFO("[drawlog] frame {} sample slot {} texture {:08X} (data at {:08X})", TextureFrameLocked(), r, texture_va,
-                u32(fetch.BasePage()) << 12);
+      // legomovie-nx (2026-12-22, the title screen's scrambled panels): the slot's six fetch constant words too.
+      RGPU_INFO("[drawlog] frame {} sample slot {} texture {:08X} (data at {:08X}) fetch {:08X} {:08X} {:08X} {:08X} "
+                "{:08X} {:08X}", TextureFrameLocked(), r, texture_va, u32(fetch.BasePage()) << 12, fetch.dword[0],
+                fetch.dword[1], fetch.dword[2], fetch.dword[3], fetch.dword[4], fetch.dword[5]);
+    if (DrawLogFrameLocked(TextureFrameLocked())) [[unlikely]]
+      DumpTextureLegoMovie(fetch);  // legomovie-nx (legomovie_diag_texture_dump)
     const auto *header = SlotHeader(texture_va);  // sasrt-nx (2026-10-29, sasrt_renut_texture_memo_fetch_only)
     const bool memo = banjo::renut_gpu::CpuMemosOn() && header;
     if (all_memo && !memo)
@@ -16762,6 +16843,43 @@ void LogPsConstants(const ShaderRecord *ps, const FloatConstants &constants, con
   RGPU_INFO("[pstex] ps {:016X}:{}", spec.hash, tex);
 }
 
+// legomovie-nx (2026-12-22): legomovie_diag_vs_constants, in the draw log's frames only.
+void LogVsConstantsLegoMovie(const ShaderRecord *vs, const FloatConstants &constants) {
+  struct Spec {
+    uint64_t hash = 0;
+    u32 first = 0, last = 0;
+  };
+  static const Spec spec = [] {
+    Spec out;
+    const std::string v = REXCVAR_GET(legomovie_diag_vs_constants);
+    const size_t colon = v.find(':');
+    const size_t dash = colon == std::string::npos ? std::string::npos : v.find('-', colon);
+    if (colon != std::string::npos && dash != std::string::npos) {
+      out.hash = std::strtoull(v.substr(0, colon).c_str(), nullptr, 16);
+      out.first = u32(std::strtoul(v.substr(colon + 1, dash - colon - 1).c_str(), nullptr, 10));
+      out.last = std::min(u32(std::strtoul(v.substr(dash + 1).c_str(), nullptr, 10)), 255u);
+    }
+    if (!out.hash || out.first > out.last)
+      out.hash = 0;
+    return out;
+  }();
+  if (!vs || !spec.hash || vs->hash != spec.hash || !DrawLogFrameLocked(TextureFrameLocked()))
+    return;
+  std::string line;
+  for (u32 r = spec.first; r <= spec.last; ++r) {
+    const u8 *p = constants.Register(r);
+    float f[4];
+    for (int i = 0; i < 4; ++i) {
+      u32 w;
+      std::memcpy(&w, p + 4 * i, 4);
+      w = __builtin_bswap32(w);  // the guest's big-endian words
+      std::memcpy(&f[i], &w, 4);
+    }
+    line += fmt::format(" c{}=({:.6g} {:.6g} {:.6g} {:.6g})", r, f[0], f[1], f[2], f[3]);
+  }
+  RGPU_INFO("[vsconst] frame {} vs {:016X}:{}", TextureFrameLocked(), spec.hash, line);
+}
+
 void DrawLog(const DrawCall &call, const Geometry &geometry, const ShaderRecord *vs, const ShaderRecord *ps,
              const Targets &targets, const PipelineKey &key, const SharedConstants &sc, u32 export_count) {
   static uint32_t ordinal = 0;
@@ -24016,6 +24134,75 @@ void Pgr3CullAfterDraw(const u8 *device_state, const DrawCall &call, bool drawn)
 } // namespace
 #endif
 
+// legomovie-nx (2026-12-22; the idea is lego-lord-of-the-rings-nx's lotr_heap_copy_on_cpu, written anew for this game): the
+// game moves blocks of its GPU heap with a copy shader, VS A58EBA123EFB541C: each vertex fetches POSITION0-7 through vertex fetch
+// constant 95 (eight 16_16_16_16 rows in the title screen's moves) and exports them as eight elements of the same size at the stream constant
+// plus (vertex - offsetInVerts) x 8 elements, a byte-for-byte copy. The shader was missing from the cache (no
+// POSITION5-7 rows) and every move was skipped: the title screen's panels held old art; with it compiled, the GPU's
+// 16_16_16_16 export (through floats) left Emmet's hair flickering. Here the copy is made on the render thread, in draw order, once the pending
+// exports are in guest memory, and the draw is dropped; the cards of the bytes written are marked, as a write-back's are.
+// Only for a plain draw (no indices) whose vertices lie inside both the fetch and the export, reading and writing the
+// same bytes (32-bit channels, one endian swap each way); otherwise the GPU exports it as before, with a warning.
+REXCVAR_DEFINE_BOOL(legomovie_heap_copy_on_cpu, true, "Renut",
+                    "The game's GPU heap copies (VS A58EBA123EFB541C) made on the CPU in draw order, byte for byte, after "
+                    "the pending memexports reach guest memory; the draw is dropped. false: exported by the GPU")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+constexpr uint64_t kLegoMovieHeapCopyVs = 0xA58EBA123EFB541Cull;
+bool LegoMovieHeapCopyLocked(const GuestDevice &device, const DrawCall &call, const FloatConstants &vs_constants,
+                             const MemExportStream &out) {
+  static const bool on = REXCVAR_GET(legomovie_heap_copy_on_cpu);
+  if (!on)
+    return false;
+  const u32 f0 = device.VertexFetchWord(95, 0), f1 = device.VertexFetchWord(95, 1);
+  const u32 src = f0 & 0x1FFFFFFCu, src_bytes = ((f1 >> 2) & 0xFFFFFFu) * 4u;
+  const u32 dst = out.base & 0x1FFFFFFFu;
+  const u32 fetch_endian = f1 & 3u;
+  // offsetInVerts is c1.x (the vertex the export starts at); the copy is vertices start_vertex..+count.
+  u32 offset_word;
+  std::memcpy(&offset_word, vs_constants.Register(1), 4);
+  const float offset_f = std::bit_cast<float>(__builtin_bswap32(offset_word));
+  const int64_t offset = int64_t(offset_f);
+  const int64_t first = int64_t(call.start_vertex), count = int64_t(call.count);
+  // Eight elements a vertex, each the export format's size (16_16_16_16 in the title screen's moves, 8 bytes: 64 bytes a
+  // vertex), fetched as eight POSITION rows. The title screen's moves fetch with 8in32 and export with 8in16 (the
+  // hardware's pair for 16-bit channels): on the console the shader is the game's heap move, a byte-for-byte copy, so
+  // the bytes go back as they were whatever pair it uses (Renut's export of that pair swapped the halves of each word:
+  // Emmet's hair flickered). Endians are logged, not compared.
+  const int64_t elem = int64_t(MemExportElementSize(out.format)), stride = elem * 8;
+  const int64_t src_at = first * stride, dst_at = (first - offset) * stride, bytes = count * stride;
+  const bool same_bytes = elem == 8 || elem == 16;
+  static uint64_t copies = 0, total = 0;
+  static uint32_t refused = 0;
+  if (call.indexed || call.tessellation || call.up_vertices || (f0 & 3u) != 3u || !same_bytes || count <= 0 ||
+      double(offset) != double(offset_f) || src_at < 0 || dst_at < 0 || src_at + bytes > int64_t(src_bytes) ||
+      dst_at + bytes > int64_t(out.size) || int64_t(src) + src_at + bytes > 0x20000000 ||
+      int64_t(dst) + dst_at + bytes > 0x20000000) {
+    if (refused++ < 8)
+      RGPU_WARN("[legomovie] heap copy left to the GPU: fetch {:08X} {:08X} ({} bytes), export {:08X} {} bytes format {} "
+                "endian {}, vertices {}+{} indexed {} offsetInVerts {} (legomovie_heap_copy_on_cpu)",
+                f0, f1, src_bytes, out.base, out.size, out.format, out.endian, call.start_vertex, call.count,
+                call.indexed, offset_f);
+    return false;
+  }
+  if (AnyPendingExports())
+    WaitForExportsLocked((1u << kFramesInFlight) - 1u);
+  u8 *const to = GuestPhysicalPtr<u8>(dst + u32(dst_at));
+  const u8 *const from = GuestPhysicalPtr<const u8>(src + u32(src_at));
+  if (!to || !from)
+    return false;
+  std::memmove(to, from, size_t(bytes));
+  rex::memory::MarkStoreCardsAt(StoreCards(), 0xA0000000u + dst + u32(dst_at), size_t(bytes));
+  ++g_flush_serial;  // copies proven by an earlier flush are checked again
+  ++copies;
+  total += uint64_t(bytes);
+  if (copies <= 4 || (copies & (copies - 1)) == 0)
+    RGPU_INFO("[legomovie] heap copy on the CPU: {:08X} -> {:08X}, {} KB (vertices {}+{}, offsetInVerts {}, stream {} "
+              "KB, export {} KB, format {}, endian {}); {} copies, {} KB in all (fetch endian {}; legomovie_heap_copy_on_cpu)",
+              src + u32(src_at), dst + u32(dst_at), bytes >> 10, call.start_vertex, call.count, offset_f,
+              src_bytes >> 10, out.size >> 10, out.format, out.endian, copies, total >> 10, fetch_endian);
+  return true;
+}
+
 bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const ReplayConstants *replay) {
   ::renut::gpu::census::Scope census_scope(::renut::gpu::census::kDrawState);  // blur-nx (2026-11-17)
 #if defined(PLUME_DEKO3D) && defined(__aarch64__)
@@ -24255,6 +24442,10 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
   // banjo-nx (2026-10-23): only shaders that export (DrawSummaryOf), without the entry's memo lookup per draw.
   if (DrawSummaryOf(*vs).exports)
     GatherMemExportStreams(vs->entry, vs_constants, exports, export_count);
+  if (export_count == 1 && vs->hash == kLegoMovieHeapCopyVs && vs->export_only) [[unlikely]] {
+    if (LegoMovieHeapCopyLocked(device, call, vs_constants, exports[0]))  // legomovie-nx (legomovie_heap_copy_on_cpu)
+      return true;
+  }
   if (export_count && vs->export_only && SasrtExpNoExports()) [[unlikely]]
     return true;  // sasrt-nx (2026-11-08): an EXPERIMENT, not identical (sasrt_gpu_exp_no_exports)
   if (ps && DrawSummaryOf(*ps).exports)
@@ -25536,6 +25727,9 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
   static const bool ps_constants_log = !REXCVAR_GET(renut_diag_ps_constants).empty();
   if (ps_constants_log) [[unlikely]]
     LogPsConstants(ps, ps_constants, sc, draw_fetches.f, device);
+  static const bool vs_constants_log = !REXCVAR_GET(legomovie_diag_vs_constants).empty();  // legomovie-nx
+  if (vs_constants_log) [[unlikely]]
+    LogVsConstantsLegoMovie(vs, vs_constants);
   if (draw_log) {
     DrawLog(call, geometry, vs, ps, targets, key, sc, export_count);
     if (DiagSkipShaders(vs ? vs->hash : 0, ps ? ps->hash : 0)) [[unlikely]]

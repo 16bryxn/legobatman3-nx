@@ -33,11 +33,17 @@ These are facts measured from the disc that later work depends on; the measureme
   defaults to ON and applies RENUT to an existing build folder; the game hooks stay off (`KATAMARI_RENUT_HOOKS` OFF).
   Also: the first build attempt needed `tools/build_glslang.bat` (glslangValidator for the EDRAM shaders), a
   documented one-time step; it now takes JOBS (default 2).
-- **M1-3 (open, M2). One image shader fails Vulkan translation.** Renut's XenosRecomp (DXC) reports `partial explicit
-  stage input location assignment via vk::location(X) unsupported` once in 393 shaders, after
-  `renut_vertex_input_without_location: POSITION5 / POSITION6 / POSITION7`: a vertex shader whose inputs beyond the
-  translator's location map get none. Which shader (likely vs_A7EE0D4AFDAE951F) and whether a LEGO draw uses it: to
-  find on a run first.
+- **M1-3 (fixed 2026-12-22). One vertex shader failed Vulkan translation: the game's GPU heap copy, and every heap move
+  was skipped.** Renut's XenosRecomp (DXC) reported `partial explicit stage input location assignment via
+  vk::location(X) unsupported` for VS A58EBA123EFB541C (not A7EE0D4A as first guessed), which reads POSITION0-7: rows
+  5-7 had no vertex input location. It is TT's heap move (eight POSITION rows fetched through vertex fetch 95, exported
+  at streamConstant + (vertex - offsetInVerts) x 8 elements). Left out of the cache, every move was dropped, and the
+  textures and vertex blocks the game moved kept old bytes: the title screen's scrambled UI panels. Fixed as
+  lego-lord-of-the-rings-nx does (ideas only, written anew): `RENUT_VERTEX_INPUTS_POSITION5_7 1` in shader_common.h, and
+  `legomovie_heap_copy_on_cpu` (render/draw.cpp) makes each move a memmove on the render thread in draw order and drops
+  the draw. Compiled but exported by the GPU, the moves (16_16_16_16, fetched 8in32, exported 8in16) left Emmet's hair
+  and brush flickering (title21); on the CPU the title screen is clean (title23). Cost to measure on the console: every
+  pipeline has three more zero-stream inputs.
 
 ## M2 (boot)
 

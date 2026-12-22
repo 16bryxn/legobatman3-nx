@@ -270,3 +270,62 @@ are the hook's stencil and parameters), SetTexture r6 and SetStreamSource r8 (th
 Build switches: `KATAMARI_RENUT_HOOKS` (the base's name) now defaults ON (`app/cmake/banjo_renut_gpu.cmake`), and
 `tools/build_pc.bat` passes `HOOKS` (default ON) to an existing build folder. Next: codegen + post_codegen in full
 (the hooked set changed: `direct_calls.py --redo`), the build, the exit checks, a Renut boot.
+
+Regenerated with the hooks (2026-12-22 12:40, `out/regen_post.ps1`): codegen 493 files written, post_codegen's 115
+steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 0 bypassed; `direct_calls --check`
+236,082 direct calls, 0 still convertible; `built_ptr_scan` 0 candidates. The PC build follows.
+
+### First Renut boots (2026-12-22 14:58-15:05, `tools/run_pc.ps1`, logs in `out/pc_runs/<name>`)
+
+- PC build with the hooks: first build stopped at queued.cpp's `kDeltaReadChunks.count == 39` static_assert; the device
+  remap's private range (10880-12224, as ncaa14-nx) leaves 38 read chunks, set as ncaa14-nx did. LEGO's one moved device
+  word in that range (the global qword at 11008) is written once at CreateDevice and never read by the render thread.
+  Linked build: `strong_sub_check` 309 strong overrides of generated functions = the map's 307 hooks + the two query
+  hooks, no other.
+- boot5_renut (Renut, D3D12 on the PC): fatal 1.2 s in, a call through a null pointer (lr 825A4564) after "Record
+  heap: reserving even 16777216 bytes failed" with 10 MiB of guest physical memory free. LEGO's memory setup
+  (824F9198, retail path) takes a fixed 336 MiB pool (0x15000000), then GlobalMemoryStatus (8312F9D8) and all the free
+  memory but 18 MiB (0x1200000); other startup allocations take part of those 18 before CreateDevice. Records were also
+  asked for before Init ("Record heap used before Init").
+- boot6_early (`--renut_early_physical_mb=10 --renut_record_heap_mb=16`): the record heap and 10 MiB of Renut's blocks
+  reserved before the game; its second pool is sized from what is free, so it is 26 MiB smaller (the emulated physical
+  heap is the full 512 MiB, more than a retail 360 leaves a title). 90 s, no fatal, 223k draws, 601 presents, the intro
+  (40 s: the city, clean) and the title screen (80 s). Both values made the code defaults
+  (`gpu/guest/guest_records.cpp`). 993 shaders not in the cache were captured (the next build adds them).
+- The title screen on Renut: the right panel shows a scene (a silhouetted head, the city), where the emulated GPU showed
+  black with a lens flare (boot4_xenos), so the emulated picture there is not a reference either; the left panel's
+  images are scrambled in blocks inside about the right rectangles. The UI pass (title1_drawlog, frame 5051, draws
+  356-369 after the clear of BECAA970): 12 quads (vs 84D8F68A, ps A3AF250C, triangle strips of 4), each its own
+  texture, then text. The 3D scene's textures are right, so the panels' textures are the suspect (layout), not the
+  vertices. The draw log now prints each slot's fetch constant (draw.cpp).
+- The title screen, narrowed (title7-title11, 2026-12-22 15:35-15:55):
+  - The UI shader's UV rows are g_MaterialVS(7/8) = c23/c24 (MaterialVS starts at c16; the first [vsconst] log read
+    c0-c15, the wrong registers): c23 = (1 0 0 0), c24 = (0 1 0 0), an identity, every draw.
+  - The vertices (`--banjo_renut_diag_stream_dump_vs=84D8F68A60E9B790 --pgr3_diag_vertex_layouts=true`): stride 36,
+    position 32_32_32_FLOAT, 8_8_8_8 normal and colour, 32_32_32_32_FLOAT texcoord; UVs 0..1, the positions a 9-slice
+    frame (x about +-0.79..+-1). The game samples each whole texture: geometry and constants are right.
+  - The fetch constants: tiled DXT5, pitch = width, one level, packed-mips bit, sequential addresses (1024x1024 at
+    17F8A000, 512x256 at 17F6A000 and 17F4A000). Normal.
+  - The emulated GPU (title10_xenos, `--banjo_renderer=emulated --gpu_plugin=xenos`, 90 s): the title screen clean
+    (logo, blue brick panel, yellow frame). The guest's data is right; Renut's copy is not.
+  - Renut's frame: the torn blocks hold pieces of other UI art (a gear, an arrow, "placeholder" tiles), not decoding
+    garbage: old texels left in a texture's copy (a tiled 4 KB page is blocks all over the image).
+  - The memo verifiers (`--pgr3_renut_page_hashes_verify --sasrt_renut_texture_memo_fetch_only_verify
+    --renut_fetch_upload_memo_verify`): 0 differences. banjo_renut_store_cards_verify covers vertex and index copies,
+    not textures, so title4's clean result said nothing about them.
+  - Not the cause (title12): a whole hash of every CPU-written tiled texture (legomovie_texture_whole_hash, tried and
+    taken out). The capture was the same block for block.
+  - Not missing UV constants (title14-title18): the game thread only ever set c23/c24 to the identity, the 83159230
+    load tables hold literals only, and the emulated GPU (legomovie_diag_xenos_atlas=quads) draws the same quads with
+    the identity and 0..1 UVs, each sampling its own panel texture. The texture bytes differ between the two paths.
+  - Guest memory itself is wrong under Renut (title13, legomovie_diag_texture_dump=17F8A000, the base level untiled to
+    DDS): the brick panel in the first ~256 rows, then other UI art with block-scrambled parts.
+  - The cause (from lego-lord-of-the-rings-nx's docs, "Changes to the base's own code"): TT moves blocks of its GPU
+    heap with a copy shader that memexports, here VS A58EBA123EFB541C (POSITION0-7 fetched through vertex fetch 95, 128
+    bytes a vertex, written at streamConstant + (vertex - offsetInVerts) x 8 elements). It reads POSITION5-7, which
+    had no vertex input rows, so DXC refused it ("partial explicit stage input location assignment"), M1-3: it was
+    never in the cache ("Shader A58EBA123EFB541C is not in the shader cache" in every run) and every heap copy was
+    skipped. Textures moved by the game kept whatever the destination held before.
+  - Fix (title23; title21, the shader compiled but exported by the GPU, left the hair and brush flickering): RENUT_VERTEX_INPUTS_POSITION5_7 1 in shader_common.h (as LOTR) so the shader compiles, and
+    legomovie_heap_copy_on_cpu (render/draw.cpp, LOTR's idea written anew): the copy made by a memmove on the render
+    thread in draw order after pending exports land, cards marked, the draw dropped.

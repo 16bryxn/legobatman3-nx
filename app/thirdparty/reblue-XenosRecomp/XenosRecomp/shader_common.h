@@ -69,8 +69,11 @@
 // hardening: the host adds every row a shader does not read as a zero-stream input, render/vertex_format.cpp, so the
 // rows on by default would give every pipeline three more attributes); a port whose shaders read them defines it 1
 // (then rebuild the shader cache and the host).
+// legomovie-nx (2026-12-22; lego-lord-of-the-rings-nx turns the same rows on for the same TT copy shader): 1 here.
+// The LEGO Movie Videogame's GPU heap copy, VS A58EBA123EFB541C, reads POSITION0-7; without rows 5-7 DXC refused it
+// ("partial explicit stage input location assignment"), it was left out of the cache and every heap copy was skipped.
 #ifndef RENUT_VERTEX_INPUTS_POSITION5_7
-#define RENUT_VERTEX_INPUTS_POSITION5_7 0
+#define RENUT_VERTEX_INPUTS_POSITION5_7 1
 #endif
 #if !defined(RENUT_VERTEX_INPUTS_MORPH) && RENUT_VERTEX_INPUTS_POSITION5_7
 #define RENUT_VERTEX_INPUTS_29_31(X) \
