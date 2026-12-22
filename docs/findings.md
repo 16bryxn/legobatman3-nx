@@ -24,3 +24,12 @@ These are facts measured from the disc that later work depends on; the measureme
   `.items()` streams `iter_functions` again (address_taken only iterates it), and `set(parsed)` for the starts. An AST
   check of the file finds no other undefined name. Because steps #1–#69 had already rewritten the tree, codegen was
   run again before post_codegen (the base's rule, port 762: never post_codegen a processed tree twice).
+- **M1-2. The base no longer links with `BANJO_RENUT_RENDERER=OFF`.** Symptom: every object compiled, then lld-link
+  stopped on 13 undefined symbols (`renut::frame_stats::Get / GetPacingSnapshot / OnGameThreadWait`,
+  `banjo::display_sync::*`, `banjo::renut_gpu::SmaaPerMode / MsaaPerMode / g_ab_draws`), called unguarded from
+  `src/profiler/profiler.cpp`, `src/katamari_keys.cpp` and `src/renut_app.h`. Those are defined only in
+  `cmake/banjo_renut_gpu.cmake`'s sources, included only with ON. `tools/build_pc.bat` (Katamari's) defaulted to OFF;
+  ncaa14-nx's and madden17-nx's PC builds were in fact configured ON (their `CMakeCache.txt`). Fix: build_pc.bat
+  defaults to ON and applies RENUT to an existing build folder; the game hooks stay off (`KATAMARI_RENUT_HOOKS` OFF).
+  Also: the first build attempt needed `tools/build_glslang.bat` (glslangValidator for the EDRAM shaders), a
+  documented one-time step; it now takes JOBS (default 2).
