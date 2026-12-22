@@ -1,5 +1,5 @@
 @echo off
-rem legomovie-nx (2026-12-22): builds the code generator (sdk/out/build/win-amd64/Release/rexglue.exe) from this repo's SDK
+rem legomovie-nx (2026-12-22): builds the code generator (sdk/out/win-amd64/Release/rexglue.exe; tools\codegen.ps1 -Rexglue takes that path) from this repo's SDK
 rem with the SDK's win-amd64 preset and the compilers tools\pc_env.bat names. JOBS: parallel compiles (default 2: a 16 GB
 rem laptop shared with another session). Usage: tools\build_generator.bat
 call "%~dp0pc_env.bat" || exit /b 1

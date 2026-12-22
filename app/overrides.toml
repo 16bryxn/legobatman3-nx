@@ -2,3 +2,11 @@
 # pointers in data, built in code: tools/built_ptr_scan.py, the pointer audit), switch tables and indirect calls, each
 # with its evidence. Beautiful Katamari's entries removed 2026-12-22.
 [functions]
+# tools/built_ptr_scan.py after code generation pass 2 (2026-12-22): code addresses the game builds (lis + addi) that no
+# translated function started at; each sits in a .pdata gap and is passed on as an argument (a callback).
+"0x82501CA8" = { }  # built at 0x825084E0; one b back to 0x82501A88's function (a stub)
+"0x8252F430" = { }  # built at 0x825348A4; one b back to 0x8252F2C0's function (a stub)
+"0x826762B0" = { }  # built at 0x82678368; after a bctr; lwz r3,0x234(r3) / lwz r11,0(r3) (a thunk)
+"0x82761BC0" = { }  # built at 0x827CB794; after a bctr; lwz r11,0(r10) / mr r4,r3 (a thunk)
+"0x827748D0" = { }  # built at 0x827CB8C0; after two bctr; lhz r11,0(r6) / cmplwi (code)
+"0x82B09A58" = { }  # built at 0x82B5177C and 0x82B51830; starts where the .pdata function 0x82B09010+0xA48 ends

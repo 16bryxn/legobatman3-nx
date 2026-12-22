@@ -115,3 +115,15 @@ The user: "continue and build". The base as checked in builds Beautiful Katamari
   `app/config/hot_data.txt` (Switch link order: 4 Katamari symbols).
 - Before the first run: every strong `sub_8xxxxxxx` definition outside `app/generated` listed from the objects
   (llvm-nm) and checked: none may sit at a LEGO address by accident.
+
+## 2026-12-22 (night): M1 code generation
+
+- Generator built: `tools/build_generator.bat` (794 steps, -j 2) -> `sdk/out/win-amd64/Release/rexglue.exe`.
+- Code generation pass 1 failed validation with 4 unresolved branches to 3 targets in .pdata gaps (0x829302C0,
+  0x824F3560, 0x82E5D9A0: tail-branched pieces with no .pdata entry); registered in `app/config/renut_funcs.toml`
+  with their evidence. Pass 2: **clean, 499 files, 40 s, memory peak 55 %** (81,658 functions registered against
+  64,856 in .pdata; the image dump `out/renut_image.bin` 25.2 MB).
+- `tools/built_ptr_scan.py`: 6 code addresses built in code (lis + addi) at no function start, all in .pdata gaps and
+  passed on as arguments (callbacks: two one-instruction `b` stubs, three thunks after a bctr, one function right after
+  a .pdata function's end); registered in `app/overrides.toml` with their evidence.
+- `tools/pointer_fixpoint.py` (code pointers in data that land in gaps, to a fixpoint) running.
