@@ -9,18 +9,28 @@ the read-only references in `D:\legomovie\ref` (the user's rules, 2026-12-22):
 | g-brrzzn/lego-lord-of-the-rings-nx (LOTR) | CC BY-NC-SA 4.0 | learn from it; never copy its code |
 | surblazer/legobatman-recomp | no licence file | learn from it; never copy its code |
 | g-brrzzn/recomp-playbook | MIT | its tools may be adapted, with credit here |
-| ChanseyIsTheBest/renut_nx_ultimate_base | GPL-3.0 | the base (history-only clone in `ref`, for reading its log) |
+| ChanseyIsTheBest/renut_nx_ultimate_base | GPL-3.0 | **the base of this repository** (root commit; a history-only clone in `ref` for reading its log) |
 | D:\ncaa14\ncaa14-nx, D:\madden17\madden17-nx | the user's own ports (GPL-3.0, the base's) | copy freely, with a note |
 
 The port is released publicly (the user, 2026-12-22): every row here must hold for a published GPL-3.0 project.
+
+## The base
+
+The root commit (9239446f) is the tree of renut_nx_ultimate_base at
+5c5e409a9d31c5bc54c9ab34cb32f77b2c1c6a8d (port 987, 2026-12-21), root tree 4ba1743d45957009b263bd2fab1e9340e9a91574,
+byte for byte, without its history (Madden finding 1's method: fetched by full hash, `git commit-tree` with no parent,
+`core.autocrlf false`). Chosen by the user on 2026-12-22 over NCAA's snapshot 5b725ac4 (port 590): it already holds
+ncaa14-nx's general ports (base commit c9cc417) and the fixes made for LOTR on the base. Everything not listed below is
+the base's file unchanged; this port's changes to base files are listed here as they are made.
 
 ## Copied files
 
 | File | Source | Changes |
 |---|---|---|
-| `tools/xex_info.py` | ncaa14-nx `tools/xex_info.py` (commit 9c531d40) | key labels 0x00018002, 0x00020104 (TLS), 0x00020200 (stack), 0x00020301, 0x00020401 corrected to Xenia's xex2 names; TLS info decoded (2026-12-22) |
-| `tools/renut_shader_dump.py` | ncaa14-nx `tools/renut_shader_dump.py` (9c531d40) | none |
-| `tools/xxh3_py.py` | ncaa14-nx `tools/xxh3_py.py` (9c531d40) | none |
+| `tools/xex_info.py` | the base's file (identical to ncaa14-nx 9c531d40's apart from line endings) | key labels 0x00018002, 0x00020104 (TLS), 0x00020200 (stack), 0x00020301, 0x00020401 corrected to Xenia's xex2 names; TLS info decoded (2026-12-22) |
+| `tools/renut_shader_dump.py` | the base's file | ncaa14-nx 9c531d40's fallback to `tools/xxh3_py.py` when the xxhash module is missing (the player's shader tool runs on a stock Python) |
+| `tools/xxh3_py.py` | ncaa14-nx `tools/xxh3_py.py` (9c531d40), not in the base | line endings LF |
+| `.gitignore` | the base's file | the TT archive and media types added (no game data in the public repository) |
 
 ## Written here, with what informed them
 

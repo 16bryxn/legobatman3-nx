@@ -80,5 +80,11 @@ the plan is `01-plan.md`; where copied files came from is `provenance.md`.
 - Phase 0 written up: `00-feasibility.md` (verdict: feasible, no blocker) and `01-plan.md` (milestones M1-M7,
   3-5 weeks of working sessions). Paused here before code generation, as the user asked; the base commit
   (NCAA's 5b725ac4 or the base's HEAD 5c5e409, recommended) is the user's decision.
+- The user, 2026-12-22: the base is the current HEAD, not NCAA's snapshot; still no build. Imported as the root
+  commit 9239446f (renut_nx_ultimate_base 5c5e409, root tree 4ba1743d, 25,101 files, files only, fetched by full
+  hash). The three earlier commits were re-applied on top (the repository was not yet published): collisions
+  `tools/xex_info.py` (the base's = NCAA's apart from line endings; the label fix re-applied), `tools/renut_shader_dump.py`
+  (the base's, newer, plus NCAA's stock-Python fallback), `.gitignore` (the base's plus TT types). All files LF, as the
+  base. Next, when the user says go: the base's `docs/building.md` for its toolchain against the one installed, then M1.
 - The user, 2026-12-22: the port will be publicly released like ncaa14-nx; do not build yet. Recorded under the
   ground rules above (no game data, shaders made by the player, no game art, GPL source, no personal details).
