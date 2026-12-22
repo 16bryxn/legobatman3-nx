@@ -198,3 +198,19 @@ The user: "continue and build". The base as checked in builds Beautiful Katamari
 - The first run needs `banjo_renderer = "emulated"` (PC): any other value latches Renut's renderer active
   (`banjo_renut_select.cpp`), which with its D3D hooks off leaves the game's command stream with no consumer (the SDK's
   GPU plugin is loaded only when Renut is inactive, `renut_app.h`). NCAA's first boots were on the emulated GPU too.
+
+### First PC boots (2026-12-22 07:20-07:35, `tools/run_pc.ps1`, logs and captures in `out/pc_runs/<name>`, git-ignored)
+
+- boot1_emulated (`--banjo_renderer=emulated`): the main thread faulted 0.3 s in reading the guard page above its
+  stack (findings M2-1, fixed in the SDK's XThread::Execute).
+- boot2_emulated: no crash in 120 s, the game opens GAME.HDR / GAME0 / GAME1 (it probes update:\PATCH.* and GAME2.*,
+  absent, as expected), audio runs; but `VdInitializeRingBuffer: no GPU emulation loaded`: Renut off does not load the
+  SDK's GPU plugin by itself. The emulated GPU is `--banjo_renderer=emulated --gpu_plugin=xenos` (both).
+- boot3_xenos (both keys, window shown): black for 15-75 s, then the intro movie (90 s and 105 s captures) and its
+  closing lens flare. The black stretch had no file reads and no XMA kicks for 70 s (07:28:06-07:29:16).
+- boot4_xenos (the same, run again): the same point 16 s in instead of 82 s, every 10 s capture different, and the
+  **title screen** ("Press START button", the game's logo) from about 80 s to the end at 120 s. So boot3's stretch was
+  first-run warm-up (the emulated GPU's shader / pipeline caches and a cold disk cache), not a wait in the game.
+  The title screen's right panel shows a dark frame with the lens flare: whether that is right needs a reference
+  (the console, with the user's OK) before it counts as a bug or not.
+- 2 errors per run, both `ResolvePath(update:\)` (no title update mounted; the game falls back to d:\).
