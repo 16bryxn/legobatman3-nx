@@ -140,4 +140,12 @@ The user: "continue and build". The base as checked in builds Beautiful Katamari
   three addresses inside one function (82FDABB0, 831340D8, 83183730) after an `or r8,r8,r8`: structured-exception
   scope records (begin, end, handler), reached only by the exception dispatcher. Not registered; a lead if a run stops
   in one of them.
-- `tools/post_codegen.py` in full, under `tools/mem_watchdog.ps1` (log `out/post_codegen_mem.log`).
+- `tools/post_codegen.py` in full, under `tools/mem_watchdog.ps1` (log `out/post_codegen_mem.log`). First run stopped
+  at step #70 (findings M1-1, the lr_preserve merge); after the fix, codegen again (40 s, peak 58.8 %) and post_codegen
+  in full: all 115 steps, exit 0, peak 76.2 %. lr_preserve's indirect assumption did not hold (44,552 pointer- or
+  hook-reached functions write ctx.lr from a register: expected with `elide_lr_stores = false`), so it took the proof
+  without it and rewrote 0 sites (the safe outcome).
+- Calling-convention censuses on the processed tree: `cc_entry_census.py`: 50,933 pointer-reached functions, those
+  reading v0 or v32-v63 on entry: **none** (on entry they read v127/v126/v125/v96, non-volatile saves, and v4/v11/v12,
+  arguments). `cc_exit_census.py`: 32,636 indirect call sites, **0** with an EXIT_DEAD register read after the call.
+  Logs `out/cc_entry.log`, `out/cc_exit.log`.
