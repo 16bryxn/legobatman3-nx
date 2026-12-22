@@ -341,7 +341,9 @@ endif()
 #     XAudio, XAudio2 / XMA, Direct3D's XGraphics) ported for the functions that are the same instructions here
 #     (app/src/cpu/hot/sdk/katamari_sdk_*_natives.h; their hand.txt lines come last). OFF: none of the headers is included, the
 #     wrappers decline and the recompiled originals run. Run time: toml key katamari_sdk_natives_off, a bit a group.
-option(RENUT_KATAMARI_SDK_NATIVES "The SDK library natives ported from PGR4 (tools/port_natives.py); OFF: not included" ON)
+# legomovie-nx (2026-12-22): OFF: the natives sit at Katamari's addresses of its XDK 2.0.5632 library code; LEGO's are
+# placed by tools/xdk_sigmatch.py first.
+option(RENUT_KATAMARI_SDK_NATIVES "The SDK library natives ported from PGR4 (tools/port_natives.py); OFF: not included" OFF)
 if(RENUT_KATAMARI_SDK_NATIVES)
     add_compile_definitions(RENUT_KATAMARI_SDK_NATIVES=1)
 endif()
@@ -503,7 +505,7 @@ endif()
 # shader harvest): src/katamari_keys.cpp defines the keys of those files that the kept ones still read.
 # renut-ultimate (2026-11-20, port 193): the game's name in the build stamp (src/build_stamp.cpp) and the NRO's title. A
 # port sets its own here.
-set(RENUT_GAME_NAME "Beautiful Katamari")
+set(RENUT_GAME_NAME "The LEGO Movie Videogame")
 
 # pokersmash-nx (2026-11-25): the number of bulk-copy shards, set here only. tools/localize_native.py reads this line
 # (one app/generated/hot/banjo_hot_bulk_<k>.inc per shard) and each shard k is compiled by src/cpu/banjo_hot_shard_<k>.cpp
@@ -580,11 +582,8 @@ set(RENUT_SOURCES
     src/cpu/banjo_forms_selfcheck.cpp
     # blur-nx (2026-11-11, port 90): timings of a few processor forms at boot (blur_microbench, off).
     src/cpu/blur_microbench.cpp
-    # katamari-nx (2026-11-01): diagnostic of the game state's stage fields (katamari_diag_game_state, off).
-    src/cpu/katamari_stage_diag.cpp
-    # renut-ultimate (2026-11-23): the movies (data/movie/*.wmv) by FFmpeg's WMV3 decoder, or nxvideo (NVDEC) when the
-    # installer re-encoded them to H.265: vivapinata-nx's / banjo-nx's / culdcept-nx's hook at Katamari's addresses.
-    src/cpu/katamari_wmv_ffmpeg.cpp
+    # legomovie-nx (2026-12-22): Katamari's stage diagnostic and its WMV movie hook (katamari_stage_diag.cpp,
+    # katamari_wmv_ffmpeg.cpp, both at Katamari's addresses) removed; LEGO's movies are TT's own FMV (docs/00-feasibility.md).
     # katamari-nx: the native copies of hot game functions (banjo_hot_guest.cpp and its shards), from this game's PC
     # profile (docs/katamari-notes.md, "Hot functions"): src/cpu/hot/localized.txt and hand.txt.
     src/cpu/banjo_hot_guest.cpp

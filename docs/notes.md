@@ -88,3 +88,30 @@ the plan is `01-plan.md`; where copied files came from is `provenance.md`.
   base. Next, when the user says go: the base's `docs/building.md` for its toolchain against the one installed, then M1.
 - The user, 2026-12-22: the port will be publicly released like ncaa14-nx; do not build yet. Recorded under the
   ground rules above (no game data, shaders made by the player, no game art, GPL source, no personal details).
+
+## 2026-12-22 (night): M1 step 1, Katamari's game layer out
+
+The user: "continue and build". The base as checked in builds Beautiful Katamari; its game-specific pieces out first
+(the base's `docs/porting-a-360-game-prompt.md` step 1; ncaa14-nx's commit a24f9c3b as the template):
+
+- Emptied (header comment kept): `app/config/hot_edges.txt`, `hot_functions.txt`, `renut_funcs.toml`,
+  `app/indirect_promotions.txt`, `indirect_no_cache.txt`, `app/overrides.toml` (Katamari's functions, switch tables,
+  indirect calls), `app/src/cpu/hot/{hand,localized,localized_bulk,prefetch_ahead,prefetch_ab,silent_stores}.txt`,
+  `banjo_hot_opt.inc` (267 GCC optimise attributes on Katamari roots).
+- `app/renut_config.toml`: the base's game-neutral codegen keys kept; the register diet keys (non_volatile_as_local,
+  elide_lr_stores, non_argument_as_local) OFF until audited on LEGO's code; Katamari's 6,379-address keep list gone;
+  **setjmp 0x831832C0, longjmp 0x83182FA0** found by shape (`tools/phase0/setjmp_shape.py`, which finds NCAA's known
+  pair with the same lengths, 87 / 95 instructions).
+- Removed: `katamari_stage_diag.cpp`, `katamari_wmv_ffmpeg.cpp` (Katamari addresses) and their calls.
+- `KATAMARI_RENUT_HOOKS` default OFF (Renut's D3D hooks at Katamari's addresses would replace whatever LEGO function
+  sits there); `RENUT_KATAMARI_SDK_NATIVES` OFF (Katamari's XDK 2.0.5632 addresses).
+- `resource.cpp`: `kGameNoLargePagesVa` / `kHiZOwnerVa` (Katamari data words the renderer reads and writes) set to 0
+  = not found yet, every use guarded (no HiZ claim without an owner word).
+- `RENUT_GAME_NAME` "The LEGO Movie Videogame". `app/assets` is a junction to `D:\legomovie\game` (no copy).
+- Scripts: `cfg_host.bat` / `build_host.bat` named another machine's folders (ncaa14-nx's repo-relative form taken);
+  `build_pc.bat` / `build_host.bat` take `JOBS` (default 2; the base had -j 14); new `tools/build_generator.bat`
+  (the SDK's win-amd64 preset, target rexglue).
+- Left for M5 (Switch only): Katamari's tomls and built-in config, `dist/switch/katamari-nx`, the icon, `pgo/`,
+  `app/config/hot_data.txt` (Switch link order: 4 Katamari symbols).
+- Before the first run: every strong `sub_8xxxxxxx` definition outside `app/generated` listed from the objects
+  (llvm-nm) and checked: none may sit at a LEGO address by accident.
