@@ -13,3 +13,14 @@ These are facts measured from the disc that later work depends on; the measureme
 - **P0-2. The import census must read the SDK's three registration forms.** `REX_EXPORT(__imp__X, ...)`,
   `REX_EXPORT_STUB*` and the hand-registered `REX_HOOK_RAW` / `REX_FUNC` with a `PPCFuncRegistrar("__imp__X")`
   (critical sections, spin locks, XamGetLanguage). Counting only the first called 8 implemented imports missing.
+
+## M1 (the first PC build)
+
+- **M1-1. The three-way merge of `tools/lr_preserve.py` left `bodies` undefined.** Symptom: post_codegen step #70
+  (`lr_preserve.py --gen --out --assume-indirect --validate-indirect --rewrite`) stopped with `NameError: name 'bodies'
+  is not defined` (memory peak 71.6 %). Cause: the base's newer `--validate-indirect` branch calls
+  `leaf_dead_stores.address_taken(gen, image, starts, bodies)` with the `dcd.all_functions` dict; Madden's streaming
+  change (taken from a base that had no such branch) removed that dict. Fix: `StreamedBodies`, a view whose
+  `.items()` streams `iter_functions` again (address_taken only iterates it), and `set(parsed)` for the starts. An AST
+  check of the file finds no other undefined name. Because steps #1–#69 had already rewritten the tree, codegen was
+  run again before post_codegen (the base's rule, port 762: never post_codegen a processed tree twice).

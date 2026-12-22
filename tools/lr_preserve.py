@@ -72,6 +72,19 @@ def iter_functions(gen, named):
         del lines
 
 
+class StreamedBodies:
+    """legomovie-nx: the {address: (file, body lines)} view leaf_dead_stores.address_taken reads, streamed from
+    iter_functions on each .items() call instead of held in memory. An address seen twice is visited twice (its
+    findings are a set union, so the result is the dict's)."""
+
+    def __init__(self, gen, named):
+        self.gen, self.named = gen, named
+
+    def items(self):
+        for addr, path, lines in iter_functions(self.gen, self.named):
+            yield addr, (path, lines)
+
+
 def flow(nodes, ins, chunks, pres, assume):
     """(preserves, proven sites, unproven sites)"""
     n = len(nodes)
@@ -265,7 +278,10 @@ def main():
 
     pres = fixpoint(a.assume_indirect)
     if a.assume_indirect and a.validate_indirect:
-        taken = lds.address_taken(a.gen, a.validate_indirect, set(bodies), bodies)
+        # legomovie-nx (2026-12-22): the base's newer address_taken wants the all_functions dict, which Madden's
+        # streaming change above removed (the merge left `bodies` undefined: docs/findings.md M1-1). It only
+        # iterates .items(), so a view that streams iter_functions again gives it the same bodies, one file at a time.
+        taken = lds.address_taken(a.gen, a.validate_indirect, set(parsed), StreamedBodies(a.gen, named))
         hooked_bodies = set()
         for nodes, _, _ in parsed.values():
             for nd in nodes:
