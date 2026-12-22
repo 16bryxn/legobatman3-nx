@@ -57,3 +57,11 @@ the plan is `01-plan.md`; where copied files came from is `provenance.md`.
   (read only; outputs in `out/phase0`).
 - Two background reading agents digested the LEGO references and the NCAA / Madden findings; their key citations
   were checked against the files (Batman's constant-only fetch note, LOTR's DAT description).
+- Shader census (`tools/phase0/shader_census.py`, pure-Python DFLT inflate; a first run over models as well was
+  stopped as too slow and redone in two parts): every `.360_shaders` file in full, then every 25th model.
+  7,607 distinct containers (927 vertex, 6,680 pixel): 393 in the image, 7,214 more in the 1,378 `.360_shaders`
+  files (82,376 containers, every one with the 4-byte microcode-size word after its header), none in the 56 sampled
+  models. Lists: `out/phase0/shader_names_shaderfiles.txt`.
+- Phase 0 written up: `00-feasibility.md` (verdict: feasible, no blocker) and `01-plan.md` (milestones M1-M7,
+  3-5 weeks of working sessions). Paused here before code generation, as the user asked; the base commit
+  (NCAA's 5b725ac4 or the base's HEAD 5c5e409, recommended) is the user's decision.
