@@ -149,3 +149,24 @@ The user: "continue and build". The base as checked in builds Beautiful Katamari
   reading v0 or v32-v63 on entry: **none** (on entry they read v127/v126/v125/v96, non-volatile saves, and v4/v11/v12,
   arguments). `cc_exit_census.py`: 32,636 indirect call sites, **0** with an EXIT_DEAD register read after the call.
   Logs `out/cc_entry.log`, `out/cc_exit.log`.
+
+### M1 PC build (2026-12-22, overnight)
+
+- `tools/build_pc.bat` (JOBS 2) via `out/run_build_pc.bat` under mem_watchdog. Attempts:
+  1. RENUT OFF: the build re-ran codegen + post_codegen by itself (the app's codegen step depends on the post-codegen
+     tools, and lr_preserve.py had changed; post_codegen's result was identical, 515 of 515 files unchanged), then
+     stopped at the EDRAM shaders: no glslangValidator. `tools/build_glslang.bat` (one-time, documented) built it.
+  2. RENUT OFF: every object compiled, the link failed (findings M1-2): build_pc now defaults to RENUT ON, as
+     ncaa14-nx and madden17-nx built.
+  3. RENUT ON: XenosRecomp needs DXC's binaries (git-ignored): Microsoft's signed release v1.10.2611, the zip
+     ncaa14-nx fetched, extracted into `D:\legomovie\ref\dxc_2026_11_26` and copied in (hashes equal to ncaa14-nx's;
+     docs/provenance.md).
+  4. Stopped at Renut's shader dump rule (a Renut checkout's tools/dump_shaders.py). Made the dump folder with the
+     base's `tools/renut_shader_dump.py --image out/renut_image.bin --out out/renut_shader_dump`: 393 distinct
+     containers (170 vs, 223 ps), git-ignored game data. The DAT's 7,214 `.360_shaders` containers are not in it yet:
+     M2 checks first whether Renut's lookup name includes TT's 4-byte microcode-size word (find a real draw first);
+     run-time captures (`shader_capture/`, `--dumps`) cover what the cache lacks.
+- Renut's two imports at Katamari addresses (ncaa14-nx's link fix, met here before the link): `GuestGetCurrentThreadId`
+  sub_824C1C10 -> **sub_83131568** (the only function that is exactly `lwz r11,256(r13); lwz r3,332(r11); blr`; 12
+  sites) and `GameXMemFree` sub_824CAB98 -> **sub_8259F918** (the only target of a `bl` after `lis r4,0xB180`, 26
+  sites; null check on r3, then the attribute bytes of r4). Both used only by the D3D hooks, off in M1.
