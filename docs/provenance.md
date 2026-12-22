@@ -33,6 +33,7 @@ the base's file unchanged; this port's changes to base files are listed here as 
 | `.gitignore` | the base's file | the TT archive and media types added (no game data in the public repository) |
 | `tools/lr_preserve.py` | the base's file, three-way merged (ancestor ncaa14-nx 9c531d40) with madden17-nx's | madden17-nx finding 4: the generated tree streamed function by function (`iter_functions`), not held whole in memory (7.7 GB on Madden) |
 | `tools/mem_watchdog.ps1` | madden17-nx `tools/mem_watchdog.ps1` | line endings LF; runs a heavy command and logs memory every 10 s, optional stop at a percentage |
+| `tools/interior_ptr_scan.py` | madden17-nx `tools/interior_ptr_scan.py` (finding 5) | line endings LF; code pointers in data that land inside a registered function (this-adjust thunks): needed on a game with no vtable list |
 
 ## Written here, with what informed them
 
