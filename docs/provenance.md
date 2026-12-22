@@ -12,6 +12,8 @@ the read-only references in `D:\legomovie\ref` (the user's rules, 2026-12-22):
 | ChanseyIsTheBest/renut_nx_ultimate_base | GPL-3.0 | the base (history-only clone in `ref`, for reading its log) |
 | D:\ncaa14\ncaa14-nx, D:\madden17\madden17-nx | the user's own ports (GPL-3.0, the base's) | copy freely, with a note |
 
+The port is released publicly (the user, 2026-12-22): every row here must hold for a published GPL-3.0 project.
+
 ## Copied files
 
 | File | Source | Changes |

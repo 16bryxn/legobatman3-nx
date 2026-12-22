@@ -33,6 +33,14 @@ the default.xex SHA-1 check), the hook map, the shader tool's TT DAT reader, eac
 | M6 | Emulator, then console | Ryubing (patched, `D:\devtools\ryubing-nx`) to menus and a level: proves nothing broke. Then the console **on the user's word only**: thread priorities, frame cap, memory, FMV cost, measured there; measured settings into code defaults | a level plays on the console; speed numbers from the console |
 | M7 | Release | PGO + LTO; the player's shader tool with a TT DAT + DFLT reader (C or Python, in place of NCAA's BGFA / zlib walk); the package and its personal-details checks (ncaa14-nx `package_release_ncaa14.py`, renamed); no game data | a release package passes its checks; the user's console runs it |
 
+## Public release (the user, 2026-12-22)
+
+The port is released publicly, as ncaa14-nx was, so every milestone keeps the repository publishable: no game data
+or anything derived from it (image dumps, shaders, frames, audio, screenshots of game art) in the repository or its
+history; the player's own disc, checked by its `default.xex` SHA-1; shaders built on the player's PC by the shader tool;
+an original icon; the GPL-3.0 source and THIRD_PARTY_NOTICES (libmspack's LGPL-2.1 for LZX included) with each release;
+no code from the CC BY-NC-SA or unlicensed LEGO ports; no personal details. M7's package script refuses anything else.
+
 ## Honest time estimate
 
 What the earlier ports took (from their notes):

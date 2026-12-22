@@ -18,6 +18,21 @@ the plan is `01-plan.md`; where copied files came from is `provenance.md`.
   build first. Emulator runs only prove "nothing broke"; speed is measured on the user's console. Measured settings go
   into code defaults, not only a settings file (the LOTR lesson). Never touch the console without asking.
 - Ask the user only for installs or anything risky.
+- **Public release (the user, 2026-12-22): this port will be released publicly, as ncaa14-nx was.** What that
+  means from the first commit:
+  - No game data anywhere in the repository, its history, the release package or the issue tracker: no files from
+    the disc, no dumped image, no extracted or translated shaders, no movie frames or audio, no screenshots of game
+    art in the docs. The player supplies their own disc; the release checks their `default.xex` (SHA-1 above).
+  - Shaders are made on the player's PC from their own files (the player's shader tool, as NCAA's), never shipped.
+  - No game art in the package: the icon and any artwork are original or made from the player's own files on their
+    side (NCAA's icon approach), not the game's logo or art.
+  - Licences: the base is GPL-3.0, so the source is published with each release; libmspack (LZX, LGPL-2.1) and every
+    third-party piece listed in THIRD_PARTY_NOTICES. Nothing from the LEGO Star Wars / LOTR (CC BY-NC-SA) or LEGO
+    Batman (no licence) ports, not even small pieces; recomp-playbook (MIT) adaptations credited in `provenance.md`.
+  - No personal details in commits, docs or the package (names, e-mails other than the noreply one, home paths, LAN
+    addresses); `out/` and local paths stay out of the repository. The release script's checks (ncaa14-nx's
+    `package_release_ncaa14.py`) refuse a package that has any of these.
+  - Commits are written to be read by the public: what changed and why, no session chatter.
 
 ## Layout
 
@@ -65,3 +80,5 @@ the plan is `01-plan.md`; where copied files came from is `provenance.md`.
 - Phase 0 written up: `00-feasibility.md` (verdict: feasible, no blocker) and `01-plan.md` (milestones M1-M7,
   3-5 weeks of working sessions). Paused here before code generation, as the user asked; the base commit
   (NCAA's 5b725ac4 or the base's HEAD 5c5e409, recommended) is the user's decision.
+- The user, 2026-12-22: the port will be publicly released like ncaa14-nx; do not build yet. Recorded under the
+  ground rules above (no game data, shaders made by the player, no game art, GPL source, no personal details).
