@@ -186,3 +186,15 @@ The user: "continue and build". The base as checked in builds Beautiful Katamari
   Katamari features (`cvar_menu.cpp` 82E1045C..8C, `env_map_pool.cpp` 82E1B754, `StopNSwap.cpp` 82E1B280,
   `mnk_controls.cpp` 82E0B14C, `thread_slots.cpp` 82E0BAD0, `townsfolk.cpp` 821BD980, `hooks.cpp` 82148098 /
   821480AC, `widescreen.cpp` 11). Each must be shown not to run in LEGO (or zeroed / gated) before a run.
+- Pre-run audit (static, 2026-12-22 morning): of the files naming Katamari addresses, the ones with strong hooks
+  (`env_map_pool`, `thread_slots`, `townsfolk`, `cvar_menu`, `hooks.cpp`, `StopNSwap`, `frameHooks`, `banjo_me_hooks`,
+  `banjo_d3d_hooks`, `banjo_reverb_native`'s named hook on `rex_princeton_digital__stereo_room_t_float___process`) are
+  not compiled. Compiled ones: `mnk_controls` (its constant is in a mid-asm hook body; no mid-asm hooks are configured,
+  `config/renut_hooks.toml` is empty), `widescreen` / `photo_capture` / `device` / `draw` / `d3d_native_state` (Renut
+  hook handlers: with `KATAMARI_RENUT_HOOKS` 0, `BANJO_RENUT_HOOK_RAW` compiles an unused static function and overrides
+  nothing), `banjo_forms_selfcheck` (synthetic addresses into pure functions), `banjo_hand_natives.h` (hot natives,
+  none linked over a guest function). `tools/strong_sub_check.py` now also lists every strong definition of *any*
+  symbol the generated objects define weak (named functions too): 81,635 weak generated symbols, **0 overridden**.
+- The first run needs `banjo_renderer = "emulated"` (PC): any other value latches Renut's renderer active
+  (`banjo_renut_select.cpp`), which with its D3D hooks off leaves the game's command stream with no consumer (the SDK's
+  GPU plugin is loaded only when Renut is inactive, `renut_app.h`). NCAA's first boots were on the emulated GPU too.
