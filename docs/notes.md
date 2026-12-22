@@ -127,3 +127,17 @@ The user: "continue and build". The base as checked in builds Beautiful Katamari
   passed on as arguments (callbacks: two one-instruction `b` stubs, three thunks after a bctr, one function right after
   a .pdata function's end); registered in `app/overrides.toml` with their evidence.
 - `tools/pointer_fixpoint.py` (code pointers in data that land in gaps, to a fixpoint) running.
+- `tools/pointer_fixpoint.py` (2026-12-22): pass 1: 34,895 gaps, 186 candidates, **181 accepted** (code pointers in
+  data or built in code, each checked on a scratch listing), rejected 5 (no code 1, a fragment reading an undefined
+  register 1, extends beyond its gap 3: kept in mind if a run stops on "unregistered function"); pass 2: no new
+  candidates, fixpoint. It found and checked built_ptr_scan's six callbacks too, so the hand entries were dropped.
+  Memory peak 67 %. Two false starts on the way: the tool appends without checking keys already in overrides.toml
+  (hand entries, then its own first run's entries on a rerun over the older tree) and the manifest refused the
+  duplicates; fixed by starting from an empty list (one run adds everything once, then regenerates).
+- `tools/interior_ptr_scan.py` defaults to Madden's .text range (82500000:843D4C10): run with `--text
+  82330000:83228B8C`. 42,183 data words reach .text addresses no function starts at (expected: 9,922 functions with
+  C++ exception tables, which name try blocks and unwind points inside functions); the 5 "table" hits are groups of
+  three addresses inside one function (82FDABB0, 831340D8, 83183730) after an `or r8,r8,r8`: structured-exception
+  scope records (begin, end, handler), reached only by the exception dispatcher. Not registered; a lead if a run stops
+  in one of them.
+- `tools/post_codegen.py` in full, under `tools/mem_watchdog.ps1` (log `out/post_codegen_mem.log`).
