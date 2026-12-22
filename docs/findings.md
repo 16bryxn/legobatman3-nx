@@ -38,3 +38,16 @@ These are facts measured from the disc that later work depends on; the measureme
   `renut_vertex_input_without_location: POSITION5 / POSITION6 / POSITION7`: a vertex shader whose inputs beyond the
   translator's location map get none. Which shader (likely vs_A7EE0D4AFDAE951F) and whether a LEGO draw uses it: to
   find on a run first.
+
+## M2 (boot)
+
+- **M2-1. Guest threads started with r1 at the very top of their stack: TT's back-chain walk faulted at boot.**
+  Symptom: boot1_emulated (PC, emulated GPU) stopped about 0.3 s in on the main thread: `Unhandled guest access
+  violation: read of guest 0x700E0000`, the stack's top (frames 700DF960..700E0000). Proof: frame #00 is 824EE230
+  (`addi r3,r3,0x80C; li r4,32; bl 824E1B48`); 824E1B48 takes r1 (824E1B40) and follows the back chain, storing each
+  frame's saved LR (`lwz r9,-8(r3)`) up to 32 deep, until a back-chain word of 0 or -1: the outermost frame's word was
+  700E0000 (= stack_base), and the next load read the guard page. `XThread::Execute` called the entry with
+  `r1 = stack_base`; Xenia ran this start through `Processor::Execute`, which lowers r1 by 64 + 112 (ReXGlue kept that
+  only in `FunctionDispatcher::Execute`), and the SDK's `CreateFiber` zeroes a fiber's first 0x50 bytes. Fix
+  (`sdk/src/system/xthread.cpp`): r1 lowered by 176 and that area zeroed before the entry call (inside the 240 bytes
+  of `stack_kernel = stack_base - 240`). A base-wide fix: any game that walks its back chain hits it.

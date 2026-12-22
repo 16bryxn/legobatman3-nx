@@ -925,6 +925,19 @@ void XThread::Execute() {
   if (guest_thread_) rex::trail::ThreadStarts(ctx, thread_name_.c_str(), base);  // port 779
   if (guest_thread_) rex::runahead::ThreadStarts(ctx, thread_name_.c_str());  // T14 (rex/runahead.h)
 
+  // legomovie-nx (2026-12-22, docs/findings.md M2-1): the entry frame below the stack's top, zeroed, as
+  // FunctionDispatcher::Execute (and Xenia's Processor::Execute, which this thread start went through there) pads it
+  // and as CreateFiber zeroes a fiber's first 0x50 bytes. Without it the entry function's back-chain word is
+  // stack_base itself, the first word of the no-access guard page: TT's engine walks the back chain to the 0 that ends
+  // it (The LEGO Movie Videogame's 824E1B48, a 32-deep backtrace on every tracked allocation) and faulted on it on
+  // the main thread at boot. 176 bytes stay inside the 240 the kernel area reserves (stack_kernel = stack_base - 240).
+  {
+    constexpr uint32_t kEntryPad = 64 + 112;
+    const uint32_t sp = static_cast<uint32_t>(ctx->r1.u64) - kEntryPad;
+    std::memset(memory->TranslateVirtual(sp), 0, kEntryPad);
+    ctx->r1.u64 = sp;
+  }
+
   // Execute the function
   REXSYS_NOISY_DEBUG("XThread::Execute - Calling function at {:08X}", address);
   rex::ppc::CallGuest(func, *ctx, base);

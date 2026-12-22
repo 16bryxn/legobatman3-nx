@@ -10,8 +10,10 @@
 # (a fresh profile: an empty folder); -License N passes --license_mask=N (an XBLA game: 1 the full game, 0 the
 # trial; the SDK's default is 0). Not given: not passed.
 param([int]$Seconds = 90, [string]$Name = "run", [int]$Every = 15, [string]$Extra = "", [switch]$Visible,
-      [string]$Game = "D:/beautifulkatamari/game", [int]$License = -1, [string]$UserData = "")
+      [string]$Game = "", [int]$License = -1, [string]$UserData = "")
 $root = Split-Path -Parent $PSScriptRoot
+# legomovie-nx (2026-12-22): the game folder defaults to app/assets (the junction to the game files), not Katamari's.
+if (-not $Game) { $Game = (Join-Path $root "app\assets") -replace '\\', '/' }
 $dir = Join-Path $root "app\out\pc"
 $exe = Join-Path $dir "renut.exe"
 $logs = Join-Path $root "out\pc_runs\$Name"
