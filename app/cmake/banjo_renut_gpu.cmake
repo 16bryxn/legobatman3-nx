@@ -199,9 +199,9 @@ set_property(CACHE RENUT_SUBMIT_RUN_DRAWS PROPERTY STRINGS 6 14)
 if(NOT RENUT_SUBMIT_RUN_DRAWS STREQUAL "6")
     target_compile_definitions(banjo_renut_gpu PRIVATE RENUT_SUBMIT_RUN_DRAWS=${RENUT_SUBMIT_RUN_DRAWS})
 endif()
-# legomovie-nx (2026-12-22): OFF until Renut's hooks are mapped to LEGO's Direct3D (plain D3D9, XDK 2.0.21256): left ON,
-# the hooks at Katamari's addresses would replace whatever LEGO function sits there.
-option(KATAMARI_RENUT_HOOKS "Register Renut's hooks at Beautiful Katamari's functions" OFF)
+# legomovie-nx (2026-12-22): ON since Renut's hooks are mapped to LEGO's Direct3D (plain D3D9, XDK 2.0.21256;
+# tools/renut_hook_map_legomovie.txt, tools/renut_hook_remap_legomovie.py). The name is the base's (banjo_renut_select.h).
+option(KATAMARI_RENUT_HOOKS "Register Renut's hooks (at LEGO's functions in this port)" ON)
 if(KATAMARI_RENUT_HOOKS)
     target_compile_definitions(banjo_renut_gpu PRIVATE KATAMARI_RENUT_HOOKS=1)
     target_compile_definitions(renut PRIVATE KATAMARI_RENUT_HOOKS=1)

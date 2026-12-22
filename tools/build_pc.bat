@@ -3,15 +3,17 @@ rem Configure + build the Windows (PC) app against the port SDK (katamari-nx\sdk
 rem Usage: tools\build_pc.bat [extra cmake --build args]
 rem   BUILD_DIR (env) defaults to app\out\pc; REXSDK_DIR defaults to katamari-nx\sdk.
 rem   RENUT (env) = ON (the default) builds Renut's renderer in (BANJO_RENUT_RENDERER). The game hooks are the
-rem   cache option KATAMARI_RENUT_HOOKS (default OFF: still Beautiful Katamari's addresses until LEGO's are found).
+rem   HOOKS (env) = ON (the default) registers Renut's Direct3D hooks at LEGO's functions (KATAMARI_RENUT_HOOKS, the
+rem   base's name; tools/renut_hook_map_legomovie.txt); OFF compiles them and registers none.
 call "%~dp0pc_env.bat" || exit /b 1
 set "ROOT=%~dp0.."
 if "%BUILD_DIR%"=="" set "BUILD_DIR=%ROOT%\app\out\pc"
 if "%REXSDK_DIR%"=="" set "REXSDK_DIR=%ROOT%\sdk"
 rem legomovie-nx (2026-12-22): default ON. OFF no longer links on this base (profiler.cpp, katamari_keys.cpp and
 rem renut_app.h call display_sync / frame_stats / renut_gpu unguarded: docs/findings.md M1-2), and ncaa14-nx and
-rem madden17-nx built their PC apps with ON (their CMakeCache.txt). The game hooks stay off (KATAMARI_RENUT_HOOKS).
+rem madden17-nx built their PC apps with ON (their CMakeCache.txt).
 if "%RENUT%"=="" set "RENUT=ON"
+if "%HOOKS%"=="" set "HOOKS=ON"
 rem renut-ultimate (2026-11-20, port 197): a fresh clone has no app\generated: its rexglue.cmake, which the app's
 rem configure includes, is written by code generation (app/.gitignore keeps the folder out of the repository), so the
 rem configure stopped at its include. The generated tree is made first, as docs/building.md section 2 says: the code
@@ -24,8 +26,8 @@ if not exist "%ROOT%\app\generated\rexglue.cmake" (
 if not exist "%BUILD_DIR%\CMakeCache.txt" (
   cmake -S "%ROOT%\app" -B "%BUILD_DIR%" -G Ninja -DCMAKE_BUILD_TYPE=Release %REX_CMAKE_COMPILERS% -DREXGLUE_ENABLE_TRACY=OFF -DREXGLUE_USE_D3D12=ON -DREXGLUE_USE_VULKAN=ON "-DREXSDK_DIR=%REXSDK_DIR%" -DBANJO_RENUT_RENDERER=%RENUT% || exit /b 1
 )
-rem legomovie-nx: an existing build folder takes the RENUT asked for (the configure above runs only once).
-cmake "%BUILD_DIR%" -DBANJO_RENUT_RENDERER=%RENUT% >nul || exit /b 1
+rem legomovie-nx: an existing build folder takes the RENUT and HOOKS asked for (the configure above runs only once).
+cmake "%BUILD_DIR%" -DBANJO_RENUT_RENDERER=%RENUT% -DKATAMARI_RENUT_HOOKS=%HOOKS% >nul || exit /b 1
 if "%JOBS%"=="" set "JOBS=2"
 rem legomovie-nx (2026-12-22): JOBS, default 2 (the base had -j 14; a 16 GB laptop shared with another session)
 cmake --build "%BUILD_DIR%" -j %JOBS% %*

@@ -67,6 +67,8 @@ bool HookEnabled(const char *name);
 // katamari-nx (2026-10-30): Renut's hooks are written at N&B's addresses. Until each is moved to Beautiful Katamari's
 // function (docs/katamari-notes.md, "Renut's renderer at Katamari's addresses"), KATAMARI_RENUT_HOOKS = 0 compiles the
 // handlers but overrides no guest function: an N&B address is an unrelated function in this game.
+// legomovie-nx (2026-12-22): the hooks are at LEGO's functions (tools/renut_hook_remap_legomovie.py), and the build
+// turns this on (app/cmake/banjo_renut_gpu.cmake, tools/build_pc.bat HOOKS).
 #ifndef KATAMARI_RENUT_HOOKS
 #define KATAMARI_RENUT_HOOKS 0
 #endif

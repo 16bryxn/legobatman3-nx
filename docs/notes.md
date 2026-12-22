@@ -214,3 +214,59 @@ The user: "continue and build". The base as checked in builds Beautiful Katamari
   The title screen's right panel shows a dark frame with the lens flare: whether that is right needs a reference
   (the console, with the user's OK) before it counts as a bug or not.
 - 2 errors per run, both `ResolvePath(update:\)` (no title update mounted; the game falls back to d:\).
+
+## Renut's hooks at LEGO's addresses (2026-12-22, M2)
+
+Method (scratch tools in `out/renut_map/tools`, git-ignored: they read the game's image): ncaa14-nx's tree (NCAA
+Football 14, XDK 2.0.21250, D3D LTCG, its hooks run in its builds) gave a struct-masked signature table of its 307
+bound hooks (`tools/xdk_sigmatch.py hooks`, field offsets kept, address building masked; `out/renut_map/
+xdk_2.0.21250_ncaa_sigs.json`, not committed). On LEGO (`find`): **253 found, each exactly once**, 54 not. The two
+games' InitializeApiState tables (NCAA 0x83E46C20 / 0x83E470E0, LEGO 0x8346B118 / 0x8346B5D8, from LEGO's
+InitializeApiState 831507B8's loops) pair 101 render and 20 sampler records with every default equal: they agree with
+the signature on all 206 state hooks both place (0 conflicts) and place 16 more (the float states). Katamari's 5632,
+Poker Smash's 6534 and N+'s 6274 tables gave three leads, two wrong (831301C0 is a XamEnumerate wrapper; 82F584B8 a
+folded game getter); `tools/d3d_align.py` against NCAA's LTCG library aligned nothing useful (different order).
+
+Read by hand (LEGO's image, the evidence on each line of `tools/renut_hook_map_legomovie.txt`): the device init
+83151408 follows NCAA's 824A3038 call by call (SetRingBufferParameters 831482F8, XenonGpu_Initialize 83151688,
+InitializePresentationParameters 83151188, InitializeApiState 831507B8, GameXMemFree 8259F918 as M1's remap found,
+KickOff 83147F78), CreateDevice 83137B40 (allocates 0x6080), Swap 8313B580 (the only VdSwap caller; its calls follow
+NCAA's Swap one by one, which places BlockOnFence 83146B38), Present 8313BCE8 (a function here, inlined in NCAA),
+Resolve 83146440 (a wrapper adding two zeros, then the internal 831452E8, which nothing else calls), Begin/EndTiling
+83144090 / 83144400 (TileCount +13124, Flags +13564), ClearF 83143C08, Uninitialize 83150FB0, UnsetAll 83137810,
+ResetAllState 83141FC8, BlockUntilIdle 83148228, BeginRingBig 831481B0, InsertCallback 831482A0, the locks
+(LockSurface 8313D000 -> GetSubresourceLayout 8313CB18, BlockSizeOfGpuFormat, LockResource 8314D0D0; the buffer locks
+8314D440 / 8314D490, told apart by how each reads the fetch constant's size), UnlockResource 8314BDE0, Destroy 8314CA98,
+CreateSurface 8313D830, Surface_GetDesc 8313D968, SetViewport 83142328 / D3D_SetViewport 831420C0, the gamma pair
+83141DD0 / 83141EA0 (told apart by their converters' loops: 256 halfwords, 128 entries), the boolean and integer
+constant setters 8313E620 / 8313E680 / 8313E6E0 / 8313E738, AllocateInlineData 83146DB0, memexport's Begin / End
+8314C830 / 8314C738, XGRegisterPixelShader 8313E7E0 (ncaa14-nx binds it; signature), and D3DQuery_GetData 83138B88 /
+Issue 831388D8 (RENUT_D3DQUERY_* in state.cpp). Not linked in LEGO (unhooked, reasons in the map): GetDeviceCaps,
+DrawVerticesUP, DrawIndexedTessellatedVertices, Surface_UnlockRect, Lock3DSurface / Volume_LockBox, GetSurfaceLevel /
+GetCubeMapSurface / GetVolumeLevel, the command buffers (nothing stores the device's +13920), BeginIndexedVertices
+(only BeginVertices stores +13844). Left as NCAA left them: the pure layout helpers and the tail-branch wrappers
+(LineTexture / Surface_LockRect, ArrayTexture_UnlockRect). BeginRingManual: no function of its own, CBlocker_Check and
+SetSurfaceClip: not found.
+
+Result: `tools/renut_hook_remap_legomovie.py`: 307 hooked, 33 unhooked (11 of them Katamari's game hooks in
+widescreen.cpp), no address twice; a rerun changes nothing.
+
+The device: LEGO's layout is NCAA's. Every one of the 253 signature matches keeps its field offsets, and over 24
+hand-placed pairs every aligned device displacement votes NCAA's value (`tools/d3d_field_votes.py`, 0 differences).
+`tools/renut_device_remap_legomovie.py` (ncaa14-nx's tool, its offsets, LEGO's data addresses): 172 lines in 10 files;
+an audit of literals left in Katamari's moved regions finds only the struct's public padding (as NCAA's), comment
+text and already moved values. LEGO's guest addresses: the state tables above, the format table 0x82255450 (all 64
+entries equal to NCAA's), the global qword 0x8346B7A0, the VdGlobalDevice import slot 0x82000610 (xboxkrnl ordinal 446
+in the unresolved image), the full viewport 0x82256C14 ({0, 0, 0xFFFF, 0xFFFF, 0.0, 1.0}), the HiZ owner 0x8375F66C,
+XPhysicalAlloc's no-large-pages word 0x8375F654, memexport's switches 0x8375FAE4 / 0x8375FAE0.
+
+`tools/hook_arg_audit.py`: 81 handlers checked, 15 flagged, all read: unused parameters (CreateDevice's adapter and
+focus window, CreateTexture's and CreateVertexBuffer's pool, the buffer locks' offset and size, which LEGO's own locks
+ignore too), arguments first read after the scan's first branch or call (Get2D/3DSurfaceDesc, SetViewport,
+D3D_SetViewport, ClearF, Clear), Resolve's wrapper (r3-r5 and f1 passed on untouched; its stack arguments +92 / +100
+are the hook's stencil and parameters), SetTexture r6 and SetStreamSource r8 (the dirty mask, as NCAA's), BlockOnFence
+(no-kick in r7, r6 unused; the hook ignores both).
+
+Build switches: `KATAMARI_RENUT_HOOKS` (the base's name) now defaults ON (`app/cmake/banjo_renut_gpu.cmake`), and
+`tools/build_pc.bat` passes `HOOKS` (default ON) to an existing build folder. Next: codegen + post_codegen in full
+(the hooked set changed: `direct_calls.py --redo`), the build, the exit checks, a Renut boot.

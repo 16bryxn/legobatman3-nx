@@ -34,6 +34,8 @@ the base's file unchanged; this port's changes to base files are listed here as 
 | `tools/lr_preserve.py` | the base's file, three-way merged (ancestor ncaa14-nx 9c531d40) with madden17-nx's | madden17-nx finding 4: the generated tree streamed function by function (`iter_functions`), not held whole in memory (7.7 GB on Madden); `StreamedBodies` for the base's `--validate-indirect` (findings M1-1) |
 | `tools/mem_watchdog.ps1` | madden17-nx `tools/mem_watchdog.ps1` | line endings LF; runs a heavy command and logs memory every 10 s, optional stop at a percentage |
 | `tools/interior_ptr_scan.py` | madden17-nx `tools/interior_ptr_scan.py` (finding 5) | line endings LF; code pointers in data that land inside a registered function (this-adjust thunks): needed on a game with no vtable list |
+| `tools/renut_hook_remap_legomovie.py` | ncaa14-nx `tools/renut_hook_remap_ncaa14.py` | one source (the map below holds every placement), lines the base leaves unhooked touched only when the map names them (N&B keys), a bound line missing from the map stops it |
+| `tools/renut_device_remap_legomovie.py` | ncaa14-nx `tools/renut_device_remap_ncaa14.py` | NCAA's device offsets as they are (LEGO's layout is NCAA's: notes.md, "Renut's hooks at LEGO's addresses"); LEGO's guest data addresses in place of NCAA's; its three device.cpp entries for the own declaration dropped (the base writes them through `kDeviceOwnDeclarationBegin` now); the memexport switches, the HiZ owner and the no-large-pages word added |
 
 ## Written here, with what informed them
 
@@ -44,6 +46,7 @@ the base's file unchanged; this port's changes to base files are listed here as 
 | `tools/phase0/tt_dat_list.py`, `tt_dflt.py` | fresh (RFC 1951 inflate); the DFLT block-type swap and shared window were cross-checked against LOTR's description in `docs/ultimate-rebase-timing.md` (prose only, no code read) |
 | `tools/phase0/shader_census.py` | fresh; uses `renut_shader_dump.find_shader_headers` (ncaa14-nx) |
 | `tools/strong_sub_check.py` | fresh: strong `sub_8XXXXXXX` definitions outside the generated code against LEGO's function starts |
+| `tools/renut_hook_map_legomovie.txt` | written here: Katamari's hook -> LEGO's function with the evidence per line. 267 placed by ncaa14-nx's bound hooks (a struct-masked signature table made from its tree with the base's `tools/xdk_sigmatch.py hooks`, kept out of the repository in `out/renut_map`) and the two games' state tables; the rest read by hand in LEGO's image |
 
 ## Build dependencies not in the repository
 
