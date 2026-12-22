@@ -19,7 +19,11 @@
 #include "renut_engine/gpu/ultimate.h"
 
 // Port 441 (2026-11-30; Theft4-NX's R3: GTA IV's guest physical memory is short, it cut the record heap to 1 MiB).
-REXCVAR_DEFINE_INT32(renut_record_heap_mb, 64, "Renut",
+// legomovie-nx (2026-12-22, run boot5_renut): 16 here, reserved before the game with renut_early_physical_mb below.
+// LEGO's memory setup (824F9198) takes a fixed 336 MiB pool (0x15000000), then all the free physical memory but
+// 18 MiB (GlobalMemoryStatus, 8312F9D8); other startup allocations take part of those 18 before CreateDevice, which
+// then found 10 MiB: the record heap failed even at 16 and the first record use called through a null pointer.
+REXCVAR_DEFINE_INT32(renut_record_heap_mb, 16, "Renut",
                      "The record heap's size in MiB at most (natively created resources' records): 1 to 64; with less "
                      "guest physical memory left the heap takes 48, 32, 24 or 16 below it, the first that can be "
                      "reserved (port 161). A port whose game keeps its own Direct3D (its resources are not created "
@@ -32,7 +36,10 @@ REXCVAR_DEFINE_INT32(renut_record_heap_mb, 64, "Renut",
 // renderer's own physical blocks (the device block, the ring sink and data, the vertices scratch: about 9 MiB, never
 // freed) nothing to find. With this key the record heap and that many MiB are reserved before the game starts, and
 // AllocPhysicalBlock serves from the second when the physical heap has no room.
-REXCVAR_DEFINE_INT32(renut_early_physical_mb, 0, "Renut",
+// legomovie-nx (2026-12-22, run boot6_early): 10 MiB, with the 16 MiB record heap, before the game starts. LEGO's
+// second pool is sized from what is free, so it is these 26 MiB smaller; the emulated physical heap is the full
+// 512 MiB, more than a retail 360 leaves a title, so the game keeps about its console pool. 90 s to the title screen.
+REXCVAR_DEFINE_INT32(renut_early_physical_mb, 10, "Renut",
                      "Port 679 (prototype-nx; off): MiB of guest physical memory reserved for the renderer's own "
                      "blocks (and the record heap taken then too) before the game starts, for a game whose memory "
                      "setup takes all the free physical memory (a port's value was 10). 0: nothing is reserved early, "

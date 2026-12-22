@@ -17,7 +17,9 @@
 # Port 918 (evil_within-nx dbd9f88a): -PcBuild <folder> = the PC build folder whose translator and shader cache tool are used (default
 # app\out\pc, as before); a build made elsewhere (another drive, a build server's copy) is given here. $py: $env:PY, else
 # C:\Python314 when it is there, else python from the path.
-param([switch]$NoCentroid, [switch]$Original, [string]$PcBuild = "")
+# legomovie-nx (2026-12-22): -Jobs and -UamTimeout passed to tools/deko3d_shaders.py (4 and 300 s, as ncaa14-nx ran it:
+# the PC is shared, and one uam compile that never ends is killed and reported rather than holding the step).
+param([switch]$NoCentroid, [switch]$Original, [string]$PcBuild = "", [int]$Jobs = 4, [int]$UamTimeout = 300)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 # mua-nx (2026-12-04): PY in the environment picks the Python (this PC has no 3.14; 3.11 has xxhash and zstandard).
@@ -63,7 +65,7 @@ try {
     if ($Original) {  # pgr3-nx: the GLSL only (uam stalls or crashes on the blown-up shaders: what -Original is for)
         & $py tools\deko3d_shaders.py --spirv $spirv --out $work --no-uam
     } else {
-        & $py tools\deko3d_shaders.py --spirv $spirv --out $work
+        & $py tools\deko3d_shaders.py --spirv $spirv --out $work --jobs $Jobs --uam-timeout $UamTimeout
     }
     if ($LASTEXITCODE -ne 0) { throw "deko3d_shaders.py failed" }
     & $py tools\deko3d_glsl_opt.py --in (Join-Path $work "glsl") --out (Join-Path $work "glsl_opt")

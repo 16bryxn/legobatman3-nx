@@ -1,0 +1,65 @@
+# legomovie-nx test package: the player's options (app/legomovie_switch.toml) with logs on, for the first console runs.
+# The rest is built into the NRO (app/legomovie_switch_defaults.toml); a key here overrides it. Delete this file and the
+# next start writes the player's short default one (logs off).
+
+# Logs for a bug report: sdmc:/switch/legomovie-nx/logs/. Set log_level = "off" and log_file_writer = false to play
+# without them.
+log_level = "info"
+log_file_writer = true
+# Shaders the package did not have, written here for the next build (send this folder back with the logs).
+banjo_shader_misses = "sdmc:/switch/legomovie-nx/shader_misses"
+# A stall of the game's threads longer than this many seconds is logged with where each thread was.
+banjo_stall_watch_seconds = 1
+# The frame rate and CPU/GPU times in the corner.
+banjo_show_fps = true
+
+# Frame rate cap: "Game" (the game's own presentation interval, as on the Xbox 360), "Off" (no cap) or a number of
+# frames a second (30 to 60).
+frame_cap = "Game"
+
+# Face buttons by position, as on an Xbox pad (bottom = A). false = by letter.
+input_xbox_layout = true
+
+# Single Joy-Cons are held sideways, one per player.
+input_joycon_sideways = true
+# With it, a single Joy-Con's stick is turned for the sideways grip.
+input_joycon_sideways_stick = true
+
+# Button mapping for each player: the Switch buttons that press each Xbox button. Empty = default.
+# Buttons: A B X Y L R ZL ZR PLUS MINUS LSTICK RSTICK UP DOWN LEFT RIGHT SL SR NONE. Example: a = "B, ZR"
+
+[input_p1]
+a = ""
+b = ""
+x = ""
+y = ""
+lb = ""
+rb = ""
+lt = ""
+rt = ""
+start = ""
+back = ""
+ls = ""
+rs = ""
+up = ""
+down = ""
+left = ""
+right = ""
+
+[input_p2]
+a = ""
+b = ""
+x = ""
+y = ""
+lb = ""
+rb = ""
+lt = ""
+rt = ""
+start = ""
+back = ""
+ls = ""
+rs = ""
+up = ""
+down = ""
+left = ""
+right = ""

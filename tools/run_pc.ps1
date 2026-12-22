@@ -29,6 +29,9 @@ $args = @("--log_file=$log", "--audio_mute=true", "--window_start_minimized=$min
 # banjo-nx (2026-11-19): Start-Process joins -ArgumentList's elements with spaces and quotes none of them, so a path
 # with a space ("D:\Banjo kazooie port\...") split into two arguments and the run wrote no log.
 $args = @($args | ForEach-Object { if ($_ -match ' ' -and $_ -notmatch '^".*"$') { '"' + $_ + '"' } else { $_ } })
+# legomovie-nx (2026-12-22): the start time taken here; $p.StartTime of a process stopped by force could not be read,
+# so its captures stayed in app/out/pc/capturas (runs title2-4).
+$started = Get-Date
 $style = if ($Visible) { "Normal" } else { "Minimized" }
 $p = Start-Process -FilePath $exe -ArgumentList $args -WorkingDirectory $dir -PassThru -WindowStyle $style `
      -RedirectStandardError (Join-Path $logs "stderr.txt") -RedirectStandardOutput (Join-Path $logs "stdout.txt")
@@ -39,8 +42,8 @@ if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; Write-Output "stopped pi
 else { Write-Output "exited by itself with code $($p.ExitCode)" }
 Start-Sleep -Seconds 1
 # The captures land next to the executable (nfsmw_nativo_captura.cpp); move this run's into its folder.
-Get-ChildItem $dir -Filter "*.png" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $p.StartTime } |
+Get-ChildItem $dir -Filter "*.png" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $started } |
     Move-Item -Destination $logs -Force -ErrorAction SilentlyContinue
 Get-ChildItem (Join-Path $dir "capturas") -Filter "*.png" -ErrorAction SilentlyContinue |
-    Where-Object { $_.LastWriteTime -gt $p.StartTime } | Move-Item -Destination $logs -Force -ErrorAction SilentlyContinue
+    Where-Object { $_.LastWriteTime -gt $started } | Move-Item -Destination $logs -Force -ErrorAction SilentlyContinue
 if (Test-Path $log) { Get-Content $log -Tail 25 }
