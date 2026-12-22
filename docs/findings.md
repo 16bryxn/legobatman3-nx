@@ -33,3 +33,8 @@ These are facts measured from the disc that later work depends on; the measureme
   defaults to ON and applies RENUT to an existing build folder; the game hooks stay off (`KATAMARI_RENUT_HOOKS` OFF).
   Also: the first build attempt needed `tools/build_glslang.bat` (glslangValidator for the EDRAM shaders), a
   documented one-time step; it now takes JOBS (default 2).
+- **M1-3 (open, M2). One image shader fails Vulkan translation.** Renut's XenosRecomp (DXC) reports `partial explicit
+  stage input location assignment via vk::location(X) unsupported` once in 393 shaders, after
+  `renut_vertex_input_without_location: POSITION5 / POSITION6 / POSITION7`: a vertex shader whose inputs beyond the
+  translator's location map get none. Which shader (likely vs_A7EE0D4AFDAE951F) and whether a LEGO draw uses it: to
+  find on a run first.

@@ -170,3 +170,19 @@ The user: "continue and build". The base as checked in builds Beautiful Katamari
   sub_824C1C10 -> **sub_83131568** (the only function that is exactly `lwz r11,256(r13); lwz r3,332(r11); blr`; 12
   sites) and `GameXMemFree` sub_824CAB98 -> **sub_8259F918** (the only target of a `bl` after `lis r4,0xB180`, 26
   sites; null check on r3, then the attribute bytes of r4). Both used only by the D3D hooks, off in M1.
+  5. RENUT ON, with the dump and the two imports: **renut.exe links** (2026-12-22 07:16, 145 MB; memory peak 57.9 %).
+     The translator rejected one of the 393 shaders for Vulkan: DXC `partial explicit stage input location assignment
+     via vk::location(X) unsupported`, after `renut_vertex_input_without_location: POSITION5/6/7` (likely
+     vs_A7EE0D4AFDAE951F, not proven; not seen in ncaa14-nx or madden17-nx): an M2 item (findings M1-3).
+- M1 exit checks on the linked build: `built_ptr_scan` 0 candidates (81,824 functions registered, 64,856 .pdata);
+  `hook_bypass_check` 362 hooked addresses, 0 bypassed; `direct_calls --check` 236,495 direct calls, 0 still
+  convertible; `tools/strong_sub_check.py` 0 strong `sub_8XXXXXXX` definitions in 1,065 non-generated objects (llvm-nm
+  reads them: the generated objects show `__imp__sub_X` T and `sub_X` W, so a strong hand definition would show as T).
+  No non-generated object references a `sub_8` symbol at all: the code using Renut's two imports compiles only with
+  the game hooks on. **M1 done.**
+- Before the first run (M2): base sources still name Katamari *data* addresses as constants (a census of non-comment
+  0x82/0x83 literals): Renut's D3D hooks (`d3d_native_state.cpp` state tables 82AD8E48 / 82AD9308, format table
+  820FA9D0, `device.cpp` 82AD93F8 / 82000750 / 820FC1F8, `draw.cpp` 820FAEB4, `photo_capture.cpp` 82E19AC8) and
+  Katamari features (`cvar_menu.cpp` 82E1045C..8C, `env_map_pool.cpp` 82E1B754, `StopNSwap.cpp` 82E1B280,
+  `mnk_controls.cpp` 82E0B14C, `thread_slots.cpp` 82E0BAD0, `townsfolk.cpp` 821BD980, `hooks.cpp` 82148098 /
+  821480AC, `widescreen.cpp` 11). Each must be shown not to run in LEGO (or zeroed / gated) before a run.
