@@ -49,6 +49,29 @@ def instructions(lines):
     return [(m.group(1), m.group(2).strip()) for m in (lds.COMMENT.match(l) for l in lds.resolve_stubs(lines)) if m]
 
 
+def iter_functions(gen, named):
+    """madden17-nx: dcd.all_functions one file at a time: (address, file, body lines), in the same order. An address
+    seen twice is parsed twice and the last one wins, as in all_functions' dict."""
+    import glob
+    for path in sorted(glob.glob(os.path.join(gen, '*_recomp.*.cpp'))):
+        lines = open(path, encoding='utf-8').read().split('\n')
+        i = 0
+        while i < len(lines):
+            m = dcd.NAMED_HEAD.match(lines[i])
+            if not m:
+                i += 1
+                continue
+            name = m.group(1)
+            addr = int(name[4:], 16) if re.fullmatch(r'sub_[0-9A-F]{8}', name) else named.get(name)
+            j = i + 1
+            while j < len(lines) and lines[j] != '}':
+                j += 1
+            if addr is not None:
+                yield addr, path, lines[i + 1:j]
+            i = j + 1
+        del lines
+
+
 def flow(nodes, ins, chunks, pres, assume):
     """(preserves, proven sites, unproven sites)"""
     n = len(nodes)
@@ -203,11 +226,16 @@ def main():
     lds.load_mid_asm_hooks(a.gen)
     named = dcd.named_functions(a.gen)
     hooked = dcd.hooked_names(set(named))
-    bodies = dcd.all_functions(a.gen, named)
+    # madden17-nx (2026-12-15): one file's bodies at a time (iter_functions), keeping only each function's file.
+    # dcd.all_functions held every body's lines for the whole run: Madden's tree took this step past 7.7 GB and
+    # physical memory to 99 % (docs/findings.md 4). The graphs and instructions are the same; rewrite() reads
+    # the files again, as it did before.
+    paths = {}
     names = {v: k for k, v in named.items()}
     parsed = {}
     plain = []
-    for addr, (path, lines) in bodies.items():
+    for addr, path, lines in iter_functions(a.gen, named):
+        paths[addr] = path
         nodes = lds.parse_function(lines)
         chunks = dcd.chunks_of(lines)
         dcd.fix_named_calls(nodes, chunks, named, hooked)
@@ -274,7 +302,7 @@ def main():
         if a.only_file:
             keep = set(json.load(open(a.only_file)))
             proven = {k: v for k, v in proven.items() if k in keep}
-        rewrite(a.gen, bodies, names, proven)
+        rewrite(a.gen, paths, names, proven)
 
 
 MARK = '// cpu_aggressive: link-register write-backs proven to store the value ctx.lr holds (lr_preserve.py)'
@@ -298,10 +326,10 @@ extern "C" volatile unsigned long long g_rex_lr_write_checked;
 '''
 
 
-def rewrite(gen, bodies, names, proven):
+def rewrite(gen, paths, names, proven):
     """REX_LR_WRITE(reg) -> REX_LR_WRITE_SAME(reg) at the proven sites; the macros into the pch."""
     by_file = collections.defaultdict(list)
-    for addr, (path, lines) in bodies.items():
+    for addr, path in paths.items():
         nm = names.get(addr, 'sub_%08X' % addr)
         if nm in proven:
             by_file[path].append((nm, set(proven[nm])))

@@ -31,6 +31,8 @@ the base's file unchanged; this port's changes to base files are listed here as 
 | `tools/renut_shader_dump.py` | the base's file | ncaa14-nx 9c531d40's fallback to `tools/xxh3_py.py` when the xxhash module is missing (the player's shader tool runs on a stock Python) |
 | `tools/xxh3_py.py` | ncaa14-nx `tools/xxh3_py.py` (9c531d40), not in the base | line endings LF |
 | `.gitignore` | the base's file | the TT archive and media types added (no game data in the public repository) |
+| `tools/lr_preserve.py` | the base's file, three-way merged (ancestor ncaa14-nx 9c531d40) with madden17-nx's | madden17-nx finding 4: the generated tree streamed function by function (`iter_functions`), not held whole in memory (7.7 GB on Madden) |
+| `tools/mem_watchdog.ps1` | madden17-nx `tools/mem_watchdog.ps1` | line endings LF; runs a heavy command and logs memory every 10 s, optional stop at a percentage |
 
 ## Written here, with what informed them
 
