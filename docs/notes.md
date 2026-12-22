@@ -1,0 +1,59 @@
+# legomovie-nx: running notes
+
+The running record of the LEGO Movie Videogame (Xbox 360) port to the Switch, newest at the bottom. Dates are written out.
+Findings (bugs: symptom, proof, fix, commit) are in `findings.md`; the measured starting point is `00-feasibility.md`;
+the plan is `01-plan.md`; where copied files came from is `provenance.md`.
+
+## Ground rules (the user's, 2026-12-22)
+
+- Base: the ReXGlue + Renut + deko3d base NCAA 14 used; the existing toolchain and devkitPro (`C:\devkitPro`).
+- Read only: `D:\ncaa14` and `D:\madden17` (never modified; copy with a note). References cloned read only into
+  `D:\legomovie\ref`: the LEGO Star Wars and LOTR ports (CC BY-NC-SA 4.0) and LEGO Batman (no licence) are learned
+  from, never copied; recomp-playbook (MIT) tools may be adapted with credit.
+- The laptop is shared with the Madden 17 session (`D:\madden17`): before any heavy job (code generation,
+  post_codegen, builds, the emulator, large scans) check that no ninja / clang / gcc / post_codegen.py / Ryujinx runs;
+  wait if one does. 16 GB of RAM.
+- Disk budget 150 GB for `D:\legomovie`. Commit after every verified step and at least hourly.
+- Every verify difference is a real bug until proven otherwise. For a picture bug, find the exact draw on the working
+  build first. Emulator runs only prove "nothing broke"; speed is measured on the user's console. Measured settings go
+  into code defaults, not only a settings file (the LOTR lesson). Never touch the console without asking.
+- Ask the user only for installs or anything risky.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `D:\legomovie\game` | the user's game files (moved here 2026-12-22; never committed) |
+| `D:\legomovie\legomovie-nx` | this repository |
+| `D:\legomovie\legomovie-nx\out` | everything generated (git-ignored): `out/phase0` image dumps and lists, `out/tools` host tools |
+| `D:\legomovie\ref` | read-only references (marked read-only with `attrib +R`) |
+
+## 2026-12-22: Step 1, the game files
+
+- Found one game folder in `D:\legomovie`: `LEGO Movie, The - Videogame` (159 files, 5.5 GB; `game` and `ref` were
+  empty).
+- Confirmed from `Default.xex` itself, not the folder name: XEX2 execution info title ID **57520841** (Warner Bros.
+  Interactive, "WR"), media ID 777F972C, version 0.0.0.2, disc 1/1; the XDBF title resource inside the decrypted image
+  (resource `57520841` at 0x83766480, XTHD title ID 57520841, English string 0x8000) names it **"The LEGO® Movie"**;
+  the PE name is `legoemmet.master.pe`. Tools: `tools/xex_info.py`, `tools/phase0/xex_unpack.c`,
+  `tools/phase0/xdbf_title.py`.
+- Moved the folder's contents into `D:\legomovie\game` (same drive: a rename; the empty source folder removed).
+  After the move: 159 files, 5.5 GB.
+- **Default.xex** (8,765,440 bytes):
+  - SHA-1 `e393245b08dc543d826e95d96578aa4e627800cc`
+  - SHA-256 `5291ccded0a69ec6f0d710f86012a40dab7a7cc2d1a2ca31a134af7531171609`
+- The disc also has `$SystemUpdate` (the dashboard update, extracted: not game data; Madden finding 2: shader scans
+  must skip it), `NxeArt`, `__DISC__`.
+
+## 2026-12-22: Phase 0 (measurements; results in 00-feasibility.md)
+
+- References cloned into `ref` (HEADs): lswtcs-nx 189a706 (2026-12-19), lego-lord-of-the-rings-nx e6372b5a
+  (2026-12-19), legobatman-recomp 1f08fa2 (2026-11-18), recomp-playbook a390cec (2026-12-18); and, history only
+  (`--filter=blob:none --no-checkout`), renut_nx_ultimate_base 5c5e409 (2026-12-21) to read what the base gained after
+  NCAA's snapshot 5b725ac4 (58 commits, ports 591-987).
+- Image dumped without a code generation run: `out/tools/xex_unpack.exe` (LZX window 0x8000, image 0x1810000).
+- Censuses: imports against ncaa14-nx's SDK, the code (jump tables, handler words, uncovered .text), the archives
+  (TT DAT version -5, DFLT), movies, XMA, shaders. NCAA 14's own default.xex measured the same way for comparison
+  (read only; outputs in `out/phase0`).
+- Two background reading agents digested the LEGO references and the NCAA / Madden findings; their key citations
+  were checked against the files (Batman's constant-only fetch note, LOTR's DAT description).

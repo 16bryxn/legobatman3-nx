@@ -2,6 +2,10 @@
 original PE name, imported modules and the static libraries the game was linked with (the XDK version).
 
 Usage: python tools/xex_info.py <default.xex | default.xexp>
+
+legomovie-nx (2026-12-22): key labels 0x00020104 (TLS info, was "default_stack_size"), 0x00020200 (default stack
+size, was "default_filesystem_cache_size"), 0x00020301 (filesystem cache size, was "default_heap_size"), 0x00020401
+(heap size) and 0x00018002 (checksum / timestamp) corrected to Xenia's xex2 names, and TLS info decoded.
 """
 import struct
 import sys
@@ -16,9 +20,11 @@ KEYS = {
     0x000103FF: 'import_libraries',
     0x000183FF: 'original_pe_name',
     0x000200FF: 'static_libraries',
-    0x00020104: 'default_stack_size',
-    0x00020200: 'default_filesystem_cache_size',
-    0x00020301: 'default_heap_size',
+    0x00018002: 'checksum_timestamp',
+    0x00020104: 'tls_info',
+    0x00020200: 'default_stack_size',
+    0x00020301: 'default_filesystem_cache_size',
+    0x00020401: 'default_heap_size',
     0x00030000: 'system_flags',
     0x00040006: 'execution_info',
     0x00040201: 'title_workspace_size',
@@ -69,6 +75,9 @@ def main(path):
                 vs = lambda v: f'{v >> 28}.{(v >> 24) & 15}.{(v >> 8) & 0xFFFF}.{v & 0xFF}'
                 print(f'  import {names[name_idx]:14s} version {vs(ver)} min {vs(ver_min)} records {nrec}')
                 o += lsize
+        elif name == 'tls_info':
+            slots, raw_addr, data_size, raw_size = struct.unpack_from('>IIII', body, 0)
+            print(f'  tls: {slots} slots, raw data {raw_addr:#x}, data size {data_size:#x}, raw size {raw_size:#x}')
         elif name == 'execution_info':
             mid, ver, base_ver, tid = struct.unpack_from('>IIII', body, 0)
             plat, et, dn, dc = struct.unpack_from('>BBBB', body, 16)

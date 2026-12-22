@@ -48,3 +48,13 @@ pgo/*
 # 2026-11-11 (port 81): the in-place copies' form has a profile of its own (CMake BANJO_PGO_DIR_IN_PLACE), kept the same way
 pgo-inplace/*
 !pgo-inplace/*.gcda
+
+# legomovie-nx (2026-12-22): the public release carries no game data; the TT archives and what comes out of them
+GAME*.DAT
+GAME*.HDR
+*.xma
+*.fmv
+*.360_shaders
+*.gsc
+*.ghg
+*.nxg_textures
