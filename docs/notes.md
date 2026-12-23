@@ -400,3 +400,19 @@ steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 
   records read from the .idx in 17 ms; 0 draws waited for a compile; 22 background compiles added to the file.
 - builds/run2_SD: switch\legomovie-nx\ (launch A: cache, .idx, toml), launch_B\switch\legomovie-nx\legomovie-nx.nro
   (training, md5 15ada59cedd0), STEPS.txt. Training ELF in builds/run2_elf.
+
+## Console run 2 (2026-12-23): the read
+
+- Launch A (run 1's NRO + the prebuilt cache + the profiler): logs/ came back empty; deko3d.log only: 7 run-time
+  compiles waited (6 the prebuild, 1 a draw) against run 1's 29. The SD's cache grew 349 KB (the console's additions).
+- Launch B (the training NRO, ~6.5 min; console_runs/run2b; names in run2b/analysis/profile_named.txt from
+  builds/run2_elf): no frame over 1 s (run 1: 16 stalls, 10-s windows at 0-6 fps); 54 hitch reports, the longest frame
+  554 ms; draws that waited for a compile 0. Gameplay windows 17-24 fps at 270-290% CPU of the 300% the game threads
+  have (mask 0x7) -- the instrumented build; run 1's gameplay windows were 22-29 fps at 230-260%.
+- Per-thread CPU (B, 10-s averages): Main XThread 61% (max 99), guest worker XT@824EDAF0#64A 57% (88), renut render
+  42% (waits 63% of its samples: not the limit), XT@83027068#522 (audio) 15%, rnbg ring cleaner 12% (memcpy), XMA 7%,
+  uam compile 1% (run 1: 23% avg, 94% max).
+- Hot guest functions: main sub_826738D8 8.0%, sub_82674FE0 7.5%, sub_8258F240 2.2%; worker sub_8251EDF8 53% of its
+  samples. Render thread: FastDrawLocked 8.7%, CompleteMemExportsLocked 7.6%. Candidates for machine copies/natives
+  after PGO.
+- PGO: one stream (11.5 MB), source unchanged since the training build; -fprofile-partial-training is on.
