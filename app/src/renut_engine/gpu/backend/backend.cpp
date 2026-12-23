@@ -29,7 +29,10 @@ extern "C" char *fake_heap_end;  // libnx: the end of the malloc heap (the SDK's
 #include "renut_engine/gpu/log.h"
 #include "renut_engine/gpu/banjo_renut_record.h"  // banjo-nx (package 28b)
 
-REXCVAR_DEFINE_STRING(renut_gpu_backend, "d3d12", "Nuts&Bolts/Graphics",
+// legomovie-nx (2026-12-22): vulkan on the PC. The SPIR-V shaders the Switch runs have what DXIL lacks (shader_common.h:
+// banjoTrim's target exponent bias and gamma, banjoBlendSkip, the specialization constants); on D3D12 Emmet's hair at
+// the title had shadow acne changing every frame, on Vulkan none (docs/findings.md, M1-4).
+REXCVAR_DEFINE_STRING(renut_gpu_backend, "vulkan", "Nuts&Bolts/Graphics",
                       "Renderer backend: d3d12 or vulkan. Takes effect after a restart. "
                       "Non-Windows builds always use vulkan. banjo-nx: deko3d on the Switch, plume's deko3d "
                       "back end (docs/deko3d-renderer.md); elsewhere it means vulkan.")

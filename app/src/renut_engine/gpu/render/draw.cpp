@@ -16900,7 +16900,7 @@ void DrawLog(const DrawCall &call, const Geometry &geometry, const ShaderRecord 
   RGPU_INFO("[drawlog] frame {} draw {}: vs {:016X} ps {:016X} prim {} count {} -> {} {} inst {}{} target {}x{} fmt {} "
             "x{} depth {} dc {:08X} blend {:08X} mask {:X} a2c {} vfetch {} bytes, exports {}; colour at {:08X}, depth at "
             "{:08X}, guest colour format {} key {:X}; viewport {} {} {} {} scissor {} {} {} {} screen space {}; sref "
-            "{:06X}/{:06X} pk {:016X} edram {:X}/{:X}",  // port 437 (Theft4-NX's U22): the stencil words, front/back, and the key's hash; port 608 (kanelynch-nx): the colour / depth EDRAM bases
+            "{:06X}/{:06X} pk {:016X} edram {:X}/{:X} zfmt {}",  // legomovie-nx: the depth's guest format (22 24_8, 23 24_8_FLOAT)  // port 437 (Theft4-NX's U22): the stencil words, front/back, and the key's hash; port 608 (kanelynch-nx): the colour / depth EDRAM bases
             frame, ordinal++, vs ? vs->hash : 0, ps ? ps->hash : 0, call.primitive, call.count,
             geometry.indexed ? "indices" : "vertices", geometry.indexed ? geometry.index_count : geometry.vertex_count,
             geometry.instance_count, call.tessellation ? " tess" : "", c0 ? c0->width : 0, c0 ? c0->height : 0,
@@ -16910,7 +16910,8 @@ void DrawLog(const DrawCall &call, const Geometry &geometry, const ShaderRecord 
             c0 ? int((c0->color_info_word >> 16) & 0xF) : -1, key.reserved,  // ssasr-nx (2026-11-28): 1 = 8_8_8_8_GAMMA
             g_bound.viewport_set ? hv.x : -1.0f, hv.y, hv.width, hv.height, hs.left, hs.top, hs.right, hs.bottom,
             uint32_t(sc.screen_space), key.stencil_ref_mask, key.stencil_ref_mask_bf, XXH3_64bits(&key, sizeof(key)),
-            c0 ? c0->color_info_word & 0xFFF : 0xFFFFu, targets.depth ? targets.depth->color_info_word & 0xFFF : 0xFFFFu);
+            c0 ? c0->color_info_word & 0xFFF : 0xFFFFu, targets.depth ? targets.depth->color_info_word & 0xFFF : 0xFFFFu,
+            targets.depth ? int(targets.depth->format_word & 0x3F) : -1);
 }
 
 #if defined(PLUME_DEKO3D)

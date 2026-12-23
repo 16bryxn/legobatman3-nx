@@ -343,3 +343,9 @@ steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 
   - play2: still flickering (the user). Heap moves are constant in the level (4,096 in ~20 s, 344 MB). Suspects: the
     render thread a frame behind the game (rr6_frames_ahead 1: the CPU copy reads its source a frame late, the base's
     "explosions one frame ahead"); play3_ahead0 tests it.
+  - The flicker (2026-12-22 evening; findings M1-4): not frames ahead, depth bias, exposure, lazy depth words, resolve
+    skip or the texture hash (A/Bs play3-12, still_*, recorded with banjo_record_* and libx264, measured by the share of
+    pixels that jump more than 10 levels and back between frames). The backend: D3D12 (the PC default then) 8.48 %,
+    Vulkan 1.50 % on the static-camera route (45:START,50:START, A every 3 s to 125 s, recorded 150-175 s); the title's
+    hair clean on Vulkan (title34). renut_gpu_backend now defaults to vulkan. Still to redo on Vulkan: whether
+    sasrt_renut_depth_restore (the brown smoke rectangles, play7 on D3D12) and legomovie_texture_whole_hash are needed.

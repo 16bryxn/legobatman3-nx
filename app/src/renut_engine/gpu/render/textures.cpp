@@ -752,10 +752,21 @@ bool WholeHash3D(const TextureFetch &fetch, const HostTexture &t) {
   return on && fetch.Dimension() == TextureDimension::Tex3D && !t.gpu_written && t.mip_levels == 1;
 }
 
+// legomovie-nx (2026-12-22): the game's GPU heap moves (legomovie_heap_copy_on_cpu, render/draw.cpp) rewrite tiled
+// textures in place, every frame in a level; their sampled hash (ends and eight spans) missed the bytes between the
+// samples, and characters' hair showed another character's texture in 4 KB pieces, changing every frame.
+REXCVAR_DEFINE_BOOL(legomovie_texture_whole_hash, false, "Renut",
+                    "A tiled texture whose cards say its memory was written since its last check is hashed whole, not "
+                    "by its samples (exact). false: the sampled hash, as before")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+
 // The content check's hash (SampleHash of a tiled texture, ContentHash of a linear one), or the last one taken when
 // the cards prove the bytes unchanged since: then the bytes are those hashed, and so would the hash be.
 uint64_t CheckedHash(const TextureFetch &fetch, HostTexture &t, bool sampled) {
   KnowGuestExtent(fetch, t);
+  static const bool whole_written = REXCVAR_GET(legomovie_texture_whole_hash);
+  if (sampled && whole_written && banjo::renut_gpu::StoreCardsOn() && !t.gpu_written) [[unlikely]]
+    sampled = false;  // legomovie-nx: below, only when the cards say written (a clean extent keeps the cards' proof)
   if (sampled && WholeHash3D(fetch, t)) [[unlikely]]
     sampled = false;  // port 529: the whole extent, as a linear texture's (the lock path below has nothing to add)
   const bool cards = banjo::renut_gpu::StoreCardsOn();

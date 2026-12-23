@@ -46,6 +46,10 @@ REXCVAR_DEFINE_INT32(banjo_record_seconds, 150, "NFSMW", "Length of the streamed
 REXCVAR_DEFINE_INT32(banjo_record_fps, 60, "NFSMW", "Frame rate of the streamed recording").range(1, 120);
 REXCVAR_DEFINE_STRING(banjo_record_name, "record", "NFSMW", "File name (without .mp4) of the streamed recording");
 REXCVAR_DEFINE_STRING(banjo_record_ffmpeg, "C:/ffmpeg/ffmpeg.exe", "NFSMW", "ffmpeg used by the streamed recording");
+// legomovie-nx (2026-12-22): the encoder's options, so a machine whose NVIDIA driver is older than ffmpeg's NVENC needs
+// (or without NVIDIA) records too: e.g. "-c:v libx264 -preset veryfast -crf 20".
+REXCVAR_DEFINE_STRING(banjo_record_codec, "-c:v h264_nvenc -preset p5 -rc vbr -cq 19 -b:v 0", "NFSMW",
+                      "ffmpeg encoder options of the streamed recording");
 // banjo-nx: a burst of captures per tick, to see flicker and broken vertices that one frame can hide.
 REXCVAR_DEFINE_INT32(banjo_captura_rafaga, 1, "NFSMW", "Capturas seguidas en cada tick (rafaga)").range(1, 30);
 REXCVAR_DEFINE_INT32(banjo_captura_rafaga_ms, 40, "NFSMW", "Milisegundos entre las capturas de una rafaga")
@@ -295,7 +299,7 @@ void Grabacion(Capturador capturar) {
           const std::string orden = "\"\"" + REXCVAR_GET(banjo_record_ffmpeg) +
               "\" -loglevel error -y -f rawvideo -pix_fmt rgb0 -s " + std::to_string(ancho) + "x" +
               std::to_string(alto) + " -r " + std::to_string(fps) +
-              " -i - -c:v h264_nvenc -preset p5 -rc vbr -cq 19 -b:v 0 -pix_fmt yuv420p \"" + salida + "\"\"";
+              " -i - " + REXCVAR_GET(banjo_record_codec) + " -pix_fmt yuv420p \"" + salida + "\"\"";
           tubo = _popen(orden.c_str(), "wb");
           if (!tubo) {
             REXLOG_WARN("[captura] could not start ffmpeg: {}", orden);

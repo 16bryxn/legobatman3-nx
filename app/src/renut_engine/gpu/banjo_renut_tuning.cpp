@@ -1144,6 +1144,10 @@ REXCVAR_DEFINE_BOOL(banjo_renut_diag_resolve_trace, false, "Banjo/Diagnostics",
                     "Renut's renderer, a measurement (package 28): one frame every 30 s, every resolve (source and "
                     "destination), clear, change of render targets (with its draws) and first sample of a resolved "
                     "texture, as \"[trace]\" lines");
+// legomovie-nx (2026-12-22): consecutive traced frames (an every-other-frame flicker needs two in a row).
+REXCVAR_DEFINE_INT32(legomovie_diag_resolve_trace_frames, 1, "Banjo/Diagnostics",
+                     "banjo_renut_diag_resolve_trace: frames traced in a row each time (1 as before)")
+    .range(1, 8);
 REXCVAR_DEFINE_INT32(banjo_renut_diag_build_delay_ms, 0, "Banjo/Diagnostics",
                      "Renut's renderer, a test (package 27c): every pipeline build waits this long first, on whichever "
                      "thread builds it, so the PC compiles as slowly as the console (the one-frame flashes seen there "
@@ -3399,12 +3403,18 @@ void ResolveTraceFrameStart() {
     return;
   }
   const auto now = std::chrono::steady_clock::now();
+  static int left = 0;  // legomovie-nx: legomovie_diag_resolve_trace_frames
   if (g_trace_frame.load(std::memory_order_relaxed)) {
+    if (--left > 0) {
+      REXLOG_INFO("[trace] frame end; frame start (consecutive)");
+      return;
+    }
     g_trace_frame.store(false, std::memory_order_relaxed);
     REXLOG_INFO("[trace] frame end");
   } else if (g_trace_last == std::chrono::steady_clock::time_point{} ||
              now - g_trace_last >= std::chrono::seconds(30)) {
     g_trace_last = now;
+    left = REXCVAR_GET(legomovie_diag_resolve_trace_frames);
     g_trace_frame.store(true, std::memory_order_relaxed);
     REXLOG_INFO("[trace] frame start");
   }

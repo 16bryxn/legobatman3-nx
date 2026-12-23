@@ -44,6 +44,18 @@ These are facts measured from the disc that later work depends on; the measureme
   the draw. Compiled but exported by the GPU, the moves (16_16_16_16, fetched 8in32, exported 8in16) left Emmet's hair
   and brush flickering (title21); on the CPU the title screen is clean (title23). Cost to measure on the console: every
   pipeline has three more zero-stream inputs.
+- **M1-4 (fixed 2026-12-22). The PC's D3D12 backend drew characters with flickering acne: Vulkan is now the PC
+  default.** Symptom: Emmet's hair and brush at the title, and Vitruvius's hair and beard in the first level, had dark
+  hatched streaks that changed every frame (title30: four consecutive frames of the hair close-up all different). Ruled
+  out first: frames ahead 0, depth bias (the title never enables polygon offset: one state, enables 0, words 0; and
+  D3D12 here lacks Options16 so it was never applied anyway), exposure readbacks, lazy depth words, resolve skip, the
+  sampled texture hash (still flickering with whole hashes and 0 cards changed). Proof: the same title on
+  `renut_gpu_backend=vulkan` (title34) has clean hair; the scripted static-camera level route flickers 8.48 % of pixels
+  on D3D12 (still_base) and 1.50 % on Vulkan (still_vulkan; the rest is animation). The DXIL shaders lack what the
+  SPIR-V ones (Vulkan, and the Switch's deko3d) have: shader_common.h `banjoTrim` (target exponent bias and gamma),
+  `banjoBlendSkip`, every specialization constant. Which of these the acne comes from is not pinned down; D3D12 is
+  not shipped. Fix: `renut_gpu_backend` defaults to vulkan (render/backend/backend.cpp); the Switch config sets deko3d.
+  Every PC measurement before this (play1-12, still_*) was taken on D3D12.
 
 ## M2 (boot)
 
