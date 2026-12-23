@@ -357,3 +357,19 @@ steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 
   - sound1 (2026-12-22 21:33, Vulkan, sound on, the user playing; after the XMA skip-count fix): music, voices and
     effects right (the user); a second hub entered and played; a short hitch on entering a new area (its pipelines built
     the first time), smooth after. The PC plays right: on to the Switch build (tools/switch_shaders.ps1 first).
+
+## 2026-12-22 (late): the first Switch build, on the emulator
+
+- tools/switch_shaders.ps1: 7,637 shaders, 0 failed (942 VS, 6,695 PS; GLSL package 14 MB, embedded in the NRO by
+  .incbin, so "no installed GLSL package" in the log is expected). Switch compile: one base bug, a missing ')' in
+  sdk/src/ui/switch_perf.cpp. Package builds/2026-12-22_2241_first_console_test (NRO md5 3731b1f4d85f, commit 0d1090c0;
+  the package's legomovie.toml has frame_cap = "30").
+- Emulator: ncaa14-nx's tools\ryubing is a stock Ryubing: MapProcessCodeMemory = InvalidHandle with the loaderless
+  pseudo-handle, the guest memory's first commit fails (emu1; NCAA's own logs there show the same). The patched one,
+  D:\devtools\ryubing-nx\build (its own .NET), runs it; firmware and keys copied from ncaa14-nx's data folder to
+  D:\legomovie\emu (outside the repo). The game reads input from about 145 s there (45 s on the PC).
+- emu2: the title right (Emmet's hair clean). emu5/emu6 (the user playing, 30 fps cap): the menus, then "The Prophecy";
+  emu6 got into the level. Seen twice, not understood: a load that stops reading files while the loading screen runs
+  (emu3 at boot, emu5 at the level; the main thread and the renderer running, the job workers idle on their
+  semaphores; dump in out/emu_runs/emu5_stall/banjo_profiler.log). The user: not to chase now; watch for it on the
+  console.
