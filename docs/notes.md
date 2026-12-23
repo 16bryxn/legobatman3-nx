@@ -354,3 +354,6 @@ steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 
     portal, no haze). Now on by default (ultimate.cpp). legomovie_texture_whole_hash (still_vk_wh 2.63 %, still_vulkan
     1.50 %, but the two ended on different fights, so not comparable): no visible gain, costs CPU on every texture,
     stays off. vkplay_defaults (no flags): Vulkan, depth restore active, the picture right.
+  - sound1 (2026-12-22 21:33, Vulkan, sound on, the user playing; after the XMA skip-count fix): music, voices and
+    effects right (the user); a second hub entered and played; a short hitch on entering a new area (its pipelines built
+    the first time), smooth after. The PC plays right: on to the Switch build (tools/switch_shaders.ps1 first).
