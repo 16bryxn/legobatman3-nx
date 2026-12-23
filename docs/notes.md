@@ -329,3 +329,17 @@ steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 
   - Fix (title23; title21, the shader compiled but exported by the GPU, left the hair and brush flickering): RENUT_VERTEX_INPUTS_POSITION5_7 1 in shader_common.h (as LOTR) so the shader compiles, and
     legomovie_heap_copy_on_cpu (render/draw.cpp, LOTR's idea written anew): the copy made by a memmove on the render
     thread in draw order after pending exports land, cards marked, the draw dropped.
+- The first level (play1, play2; the user played it, 2026-12-22):
+  - play1: the prologue's sky flat cyan, the towers' textures blotchy: 262 shaders not in the cache, their draws
+    dropped. The PC captured them; with them built in (play2) the level has its lava walls and sky, 0 missing.
+  - Every shader without playing every level (lego-lord-of-the-rings-nx's method, docs/ultimate-rebase-timing.md;
+    written anew): tools/tt_dat_shaders.cpp reads GAME/GAME0/GAME1 (.HDR: big-endian size, then info version -5, the
+    file count and 16 bytes a file: offset >> 8, stored size, size, packing in the low byte and the offset's low 8 bits
+    in the high byte; "DFLT" chunks of 32 KB, raw DEFLATE with block types 0 and 2 swapped, one window a file; each
+    container with the microcode's size word between header and microcode). 45,698 files, 0 failed; 82,456
+    containers, 7,244 distinct; every run capture among them but the heap copy VS (in Default.xex). 5,990 new ones
+    into out/renut_shader_dump (1,647 -> 7,637). Build: out/tt_dat_shaders.exe (cl /O2 /std:c++20, xxHash's header);
+    `out\tt_dat_shaders.exe <game folder> out\renut_shader_dump`.
+  - play2: still flickering (the user). Heap moves are constant in the level (4,096 in ~20 s, 344 MB). Suspects: the
+    render thread a frame behind the game (rr6_frames_ahead 1: the CPU copy reads its source a frame late, the base's
+    "explosions one frame ahead"); play3_ahead0 tests it.
