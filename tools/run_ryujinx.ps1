@@ -4,11 +4,14 @@
 #   powershell -File tools/run_ryujinx.ps1 -Seconds 300 -Name emu1 [-Toml <a katamari.toml with test keys>]
 # renut-ultimate (2026-11-07): its own data folder (ryu-data\renut-ultimate, made from katamari-nx's), and the NRO of
 # app\out\<-Build> copied to its SD at each run (katamari-nx's folder and NRO are left alone).
-param([int]$Seconds = 240, [string]$Name = "emu", [string]$Toml = "", [double]$MinCommitGB = 12, [string]$Build = "switch")
+param([int]$Seconds = 240, [string]$Name = "emu", [string]$Toml = "", [double]$MinCommitGB = 12, [string]$Build = "switch", [switch]$Visible)
 $root = Split-Path -Parent $PSScriptRoot
-# legomovie-nx (2026-12-22): ncaa14-nx's Ryubing (self-contained) and its firmware and keys, copied into
-# D:\legomovie\emu (outside the repo; D:\ncaa14 untouched).
-$ryu = "D:\legomovie\emu\ryubing\Ryujinx.exe"
+# legomovie-nx (2026-12-22): the patched Ryubing (D:\devtools\ryubing-nx, branch nx-ports, its own .NET); a stock one
+# (ncaa14-nx's tools\ryubing) answers MapProcessCodeMemory = InvalidHandle to the loaderless pseudo-handle and the guest
+# memory never commits (emu1). Firmware and keys copied from ncaa14-nx's data folder into D:\legomovie\emu (outside
+# the repo; D:\ncaa14 untouched).
+$ryu = "D:\devtools\ryubing-nx\build\Ryujinx.exe"
+$env:DOTNET_ROOT = "D:\devtools\ryubing-nx\dotnet"
 $data = "D:\legomovie\emu\data"
 # Ryujinx starts an NRO without argv: the app then takes REX_SWITCH_FALLBACK_EXE (app/CMakeLists.txt) as its own path.
 $sd = Join-Path $data "sdcard\switch\legomovie-nx"
@@ -66,7 +69,7 @@ foreach ($f in $rexLogs) { $p0 = Join-Path $swRoot $f; if (Test-Path $p0) { Remo
 # katamari-nx (2026-10-31): the run's own start time ($p.StartTime filtered nothing: every run copied every capture
 # the SD had ever kept, ~800 MB a run, 19 GB in out/emu_runs).
 $started = Get-Date
-$p = Start-Process -FilePath $ryu -ArgumentList @("-r", "`"$data`"", "`"$nro`"") -PassThru -WindowStyle Minimized `
+$p = Start-Process -FilePath $ryu -ArgumentList @("-r", "`"$data`"", "`"$nro`"") -PassThru -WindowStyle $(if ($Visible) { "Normal" } else { "Minimized" }) `
      -RedirectStandardOutput (Join-Path $out "ryujinx_stdout.txt") -RedirectStandardError (Join-Path $out "ryujinx_stderr.txt")
 Write-Output ("started Ryujinx pid {0} (free commit {1:N1} GB)" -f $p.Id, $freeCommit)
 $deadline = (Get-Date).AddSeconds($Seconds)

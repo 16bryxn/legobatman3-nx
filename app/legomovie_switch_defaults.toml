@@ -208,3 +208,6 @@ banjo_xma_frame_cache = false
 # work on several threads; correctness first, the CPU cost measured on the console later.
 blur_guest_cas_relaxed = false
 blur_guest_fences_split = false
+
+# legomovie-nx (2026-12-22, the user): a steady 30 fps (frame_cap: "Game", "Off" or a number of frames a second).
+frame_cap = "30"
