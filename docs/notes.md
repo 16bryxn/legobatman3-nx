@@ -392,3 +392,11 @@ steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 
   end of PATH). pgo-inplace/ holds 567 .gcda of the base (another game's): to move aside before the merge.
 - Run 2 (builds/run2_SD, changed files only): the cache, the toml with banjo_cpu_profiler = true; launch A the NRO
   already on the SD, launch B the training NRO (when built).
+- The training link first failed: with LTO the .incbin of deko3d_glsl.bin/spirv_cache.zst is assembled at the link,
+  without -Wa,-I, and found no file. -fno-lto on those two data sources (banjo_renut_gpu.cmake, 4ca8be8e). Then built:
+  app/out/switch-pgo-gen/renut.nro 161,086,603 bytes; memory peak 77.7%.
+- emu7 (the training NRO, the new cache, 6 min, scripted title): boots; the usual 2 errors only; pgo/banjo_pgo_1.stream
+  written at 2 and 4 min (10.3 MB; kept in out/emu_runs/emu7_pgo_gen/pgo, not for the merge). The cache: 10189
+  records read from the .idx in 17 ms; 0 draws waited for a compile; 22 background compiles added to the file.
+- builds/run2_SD: switch\legomovie-nx\ (launch A: cache, .idx, toml), launch_B\switch\legomovie-nx\legomovie-nx.nro
+  (training, md5 15ada59cedd0), STEPS.txt. Training ELF in builds/run2_elf.
