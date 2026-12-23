@@ -347,5 +347,10 @@ steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 
     skip or the texture hash (A/Bs play3-12, still_*, recorded with banjo_record_* and libx264, measured by the share of
     pixels that jump more than 10 levels and back between frames). The backend: D3D12 (the PC default then) 8.48 %,
     Vulkan 1.50 % on the static-camera route (45:START,50:START, A every 3 s to 125 s, recorded 150-175 s); the title's
-    hair clean on Vulkan (title34). renut_gpu_backend now defaults to vulkan. Still to redo on Vulkan: whether
-    sasrt_renut_depth_restore (the brown smoke rectangles, play7 on D3D12) and legomovie_texture_whole_hash are needed.
+    hair clean on Vulkan (title34). renut_gpu_backend now defaults to vulkan.
+  - Redone on Vulkan (moving route: 45:START,50:START, A every 3 s to 230 s, sticks from 140 s, recorded 120-180 s):
+    sasrt_renut_depth_restore off (vkplay_nodr) draws the smoke and lava walls as hard-edged rectangles over everything
+    and a brown haze over the walkway; on (vkplay_dr) matches a console recording the user sent (lava walls, blue
+    portal, no haze). Now on by default (ultimate.cpp). legomovie_texture_whole_hash (still_vk_wh 2.63 %, still_vulkan
+    1.50 %, but the two ended on different fights, so not comparable): no visible gain, costs CPU on every texture,
+    stays off. vkplay_defaults (no flags): Vulkan, depth restore active, the picture right.

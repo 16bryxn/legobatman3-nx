@@ -56,6 +56,11 @@ These are facts measured from the disc that later work depends on; the measureme
   `banjoBlendSkip`, every specialization constant. Which of these the acne comes from is not pinned down; D3D12 is
   not shipped. Fix: `renut_gpu_backend` defaults to vulkan (render/backend/backend.cpp); the Switch config sets deko3d.
   Every PC measurement before this (play1-12, still_*) was taken on D3D12.
+- **M1-5 (fixed 2026-12-22). The EDRAM depth restore off: smoke and lava walls as rectangles over the scene.** On both
+  backends, without sasrt_renut_depth_restore the first level's smoke and lava-wall particles drew with hard edges over
+  everything and a brown haze covered the walkway (play5 on D3D12, vkplay_nodr on Vulkan): their soft-particle fade reads
+  a depth the game restores by drawing its resolved depth back as colour into EDRAM the depth target shares. On, the
+  picture matches a console recording (vkplay_dr). Fix: on by default (render/ultimate.cpp).
 
 ## M2 (boot)
 

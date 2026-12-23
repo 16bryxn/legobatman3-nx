@@ -296,7 +296,10 @@ REXCVAR_DEFINE_BOOL(mua2_fixed16_snorm, false, "Banjo/Enhancements",
 // draws Sonic 4's title sky white: its reflection pass draws a resolved depth back as colour into EDRAM the main pass's
 // depth target shares, and taken as the depth every sky and island draw above the horizon failed; its PC A/B with it
 // off gives the console's picture. Katamari never reaches it. sasrt-nx, which it was made for, sets it in its toml.
-REXCVAR_DEFINE_BOOL(sasrt_renut_depth_restore, false, "Banjo/Enhancements",
+// legomovie-nx (2026-12-22): ON. Off, the first level's smoke and lava walls draw as hard-edged rectangles over everything
+// and a brown haze covers the walkway (vkplay_nodr, Vulkan); on, it matches a console recording (vkplay_dr). LOTR-nx
+// turns it on too. The PC loads no game toml, so the default is the one place both builds take it from.
+REXCVAR_DEFINE_BOOL(sasrt_renut_depth_restore, true, "Banjo/Enhancements",
                     "From sasrt-nx: the EDRAM depth restore: a depth target bound over the EDRAM a 32-bit colour target wrote "
                     "since takes its words as its depth, as on the console, where they are one memory (a game drawing a "
                     "resolved depth back as colour to restore it). Off: the depth target keeps its own")
