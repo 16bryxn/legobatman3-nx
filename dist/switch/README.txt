@@ -5,7 +5,8 @@ A ReXGlue static recompilation on the base ncaa14-nx used (katamari-nx's tree fr
 post-codegen CPU passes and reNut's Direct3D-level renderer on plume's deko3d back end). Your own game files are
 needed; nothing of the game is in this package except the recompiled code and the translated shaders.
 
-This is an early test build: the game boots to its title screen on the PC build; the console is where it is tried.
+This is an early test build: on the PC build the game plays its first level and hub with sound; the console is where
+it is tried.
 
 Credits: reNut's renderer by masterspike52 (its author permits its reuse in these ports), banjo-nx, katamari-nx,
 ncaa14-nx, sa2-nx (input, CPU items), NetherSX2_nx by NaGaa95 (the four-core layout, MIT), battd_nx (the GPU arena),
