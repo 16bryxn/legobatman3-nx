@@ -373,3 +373,22 @@ steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 
   (emu3 at boot, emu5 at the level; the main thread and the renderer running, the job workers idle on their
   semaphores; dump in out/emu_runs/emu5_stall/banjo_profiler.log). The user: not to chase now; watch for it on the
   console.
+
+## Console run 1 (2026-12-22 night) and the optimising round
+
+- Run 1 (console_runs/run1, two launches; handheld, CPU 1428 MHz, memory 1600 MHz, GPU stock 460.8): every picture
+  right (the user); 30 fps outside holds that dropped to about 3 fps (the intro cutscene, the start, a camera pan, a new
+  level's first assets, busy scenes); no audio gaps; no shader misses.
+- Cause of all 16 stalls (banjo_profiler.log named with tools/switch-cpu-profile.py and the package's ELF; devkitA64's
+  bin on PATH): "renut render" in plume::Deko3DDevice::compile, the "uam compile" thread busy (Mesa's GLSL optimiser),
+  "main" waiting in render_thread::QueueFrame. Run-time variants compiled on the console ("uam: blocking (prebuild
+  waits)", 29 in deko3d.log).
+- Prebuilt DKSH cache (ncaa14-nx's method): tools/pipeline_list_merge.py of the console's list (2646 records) and the
+  emulator's (44 new) = 2690; tools/deko3d_variant_cache.py --generic --shipped-only with the console's and emulator's
+  renut logs as --runtime-log (inputs out/deko3d_cache_in1, log out/deko3d_cache_1.log): 10189 variants, 0 failed,
+  60.7 MB; deko3d_cache_index.py wrote and checked the .idx. Tag uam110-sw8-bnx7 as the NRO's kCacheTag. Read on demand
+  through the .idx.
+- PGO training build: out/build_switch_pgo_gen.bat (app/out/switch-pgo-gen: generate, LTO, in place, -j2, make at the
+  end of PATH). pgo-inplace/ holds 567 .gcda of the base (another game's): to move aside before the merge.
+- Run 2 (builds/run2_SD, changed files only): the cache, the toml with banjo_cpu_profiler = true; launch A the NRO
+  already on the SD, launch B the training NRO (when built).
