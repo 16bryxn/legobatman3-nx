@@ -9,7 +9,7 @@
 # ilomilo-nx (2026-11-25; renut-ultimate port 291): -UserData, another profile/save folder in place of out/pc_user
 # (a fresh profile: an empty folder); -License N passes --license_mask=N (an XBLA game: 1 the full game, 0 the
 # trial; the SDK's default is 0). Not given: not passed.
-param([int]$Seconds = 90, [string]$Name = "run", [int]$Every = 15, [string]$Extra = "", [switch]$Visible,
+param([int]$Seconds = 90, [string]$Name = "run", [int]$Every = 15, [string]$Extra = "", [switch]$Visible, [switch]$Sound,
       [string]$Game = "", [int]$License = -1, [string]$UserData = "")
 $root = Split-Path -Parent $PSScriptRoot
 # legomovie-nx (2026-12-22): the game folder defaults to app/assets (the junction to the game files), not Katamari's.
@@ -21,7 +21,7 @@ New-Item -ItemType Directory -Force $logs | Out-Null
 $log = Join-Path $logs "$Name.log"
 Remove-Item $log -ErrorAction SilentlyContinue
 $min = if ($Visible) { "false" } else { "true" }
-$args = @("--log_file=$log", "--audio_mute=true", "--window_start_minimized=$min", "--fullscreen=false",
+$args = @("--log_file=$log", "--audio_mute=$(if ($Sound) { 'false' } else { 'true' })", "--window_start_minimized=$min", "--fullscreen=false",
           "--game_data_root=$Game", "--user_data_root=$(if ($UserData) { $UserData } else { "$root/out/pc_user" })",
           "--nfsmw_captura_cada_s=$Every", "--nfsmw_captura_max=60", "--log_file_writer=false") +
         @(if ($License -ge 0) { "--license_mask=$License" }) +

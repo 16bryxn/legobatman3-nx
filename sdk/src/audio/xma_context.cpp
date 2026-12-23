@@ -1832,7 +1832,12 @@ uint32_t XmaContext::GetNextPacketReadOffset(uint8_t* buffer, uint32_t next_pack
     if (packet_frame_offset < kBitsPerPacket) {
       return (next_packet_index * kBitsPerPacket) + packet_frame_offset;
     }
-    next_packet_index++;
+    // legomovie-nx (2026-12-22; the idea from lego-lord-of-the-rings-nx, written anew): XMA2 streams that share one
+    // buffer interleave their packets, and a packet's header byte 3 counts the other streams' packets before this
+    // stream's next one (0xFF: none given). Stepping to the adjacent packet read another stream's, and TT's games, which
+    // refill a shared buffer only when every stream is done with it, lost the stream's sound.
+    const uint32_t packets_to_skip = xma::GetPacketSkipCount(next_packet);
+    next_packet_index += packets_to_skip == 0xFFu ? 1u : packets_to_skip + 1u;
   }
 
   // 32 is a valid offset: the first frame of the first packet.

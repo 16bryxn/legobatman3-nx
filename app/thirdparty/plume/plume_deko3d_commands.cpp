@@ -407,6 +407,10 @@ namespace plume {
         boundIndexFormat = DkIdxFormat_Uint16;
         boundRestart = 1;  // sasrt-nx (2026-10-30)
         boundTexCount[0] = boundTexCount[1] = boundTexCount[2] = 0;
+        // legomovie-nx (2026-12-22; the idea from lego-lord-of-the-rings-nx, written anew): the ids
+        // Deko3DBindFragmentTextures bound belong to the list that bound them. Left over, the new list's first barrier
+        // (markBoundSampled) would mark whatever texture now holds those ids, possibly one destroyed since.
+        extraFragTexCount = 0;
         texPipeline = nullptr;  // banjo-nx (2026-10-27)
         texLinesWritten = ~0u;
         sharedBase = 0;
