@@ -9,5 +9,6 @@ set "CMAKE_EXTRA=-DBANJO_PGO=use -DBANJO_SWITCH_LTO=ON -DBANJO_RENUT_RELEASE_SHA
 set "GUARD_FORMS=OFF"
 set "IN_PLACE=ON"
 set "BANJO_IN_PLACE=ON"
+set "RELEASE_SHADERS=ON"
 set "JOBS=2"
 call D:\legomovie\legomovie-nx\tools\build_switch.bat

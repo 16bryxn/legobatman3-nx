@@ -35,6 +35,9 @@ if "%BANJO_IN_PLACE%"=="" if /i "%GUARD_FORMS%"=="ON" set "BANJO_IN_PLACE=OFF"
 set "BANJO_RECONFIGURE="
 if not "%BANJO_IN_PLACE%"=="" findstr /x /i /c:"SASRT_HOT_IN_PLACE:BOOL=%BANJO_IN_PLACE%" "%BUILD_DIR%\CMakeCache.txt" >nul || set "BANJO_RECONFIGURE=-DSASRT_HOT_IN_PLACE=%BANJO_IN_PLACE%"
 if not "%GUARD_FORMS%"=="" findstr /x /i /c:"SASRT_HOT_GUARD_FORMS:BOOL=%GUARD_FORMS%" "%BUILD_DIR%\CMakeCache.txt" >nul || set "BANJO_RECONFIGURE=%BANJO_RECONFIGURE% -DSASRT_HOT_GUARD_FORMS=%GUARD_FORMS%"
+rem legomovie-nx (2026-12-23): RELEASE_SHADERS the same way (BANJO_RENUT_RELEASE_SHADERS): CMAKE_EXTRA reaches only a new
+rem folder, so a release build in the play builds' folder kept the game shaders built in.
+if not "%RELEASE_SHADERS%"=="" findstr /x /i /c:"BANJO_RENUT_RELEASE_SHADERS:BOOL=%RELEASE_SHADERS%" "%BUILD_DIR%\CMakeCache.txt" >nul || set "BANJO_RECONFIGURE=%BANJO_RECONFIGURE% -DBANJO_RENUT_RELEASE_SHADERS=%RELEASE_SHADERS%"
 if not "%BANJO_RECONFIGURE%"=="" (
   cmake %BANJO_RECONFIGURE% "%BUILD_DIR%" || exit /b 1
 )
