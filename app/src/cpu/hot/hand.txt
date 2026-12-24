@@ -13,3 +13,8 @@
 # First five: 2026-10-30, from the PC profile (out/pc_runs/renut4). The rest: 2026-10-30 evening, from the Ryujinx
 # (ARM) profile of the package rc1 (out/emu_runs/emu10_profile), ARM samples in brackets.
 # legomovie-nx: empty until this game's own PC / console profiles (Beautiful Katamari's list, the base's example game, removed 2026-12-22)
+# legomovie-nx (2026-12-23), from console run 2's PGO counts (pgo-inplace: 3.4 % and 6.4 % of the game code's arc activity)
+# and its profile (the deflate decoder about half of a job thread's samples; the JPEG decoder under the main thread's
+# video decode, 15 % with the IDCT): the state each keeps in memory between bits, kept in registers.
+8251EDF8 exact=r3   # deflate block decoder (streamed assets)
+82672948 exact=r3   # cutscene video JPEG block decoder

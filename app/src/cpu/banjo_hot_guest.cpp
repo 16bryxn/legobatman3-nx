@@ -387,6 +387,18 @@ REXCVAR_DEFINE_BOOL(katamari_hand_translate_multiply, true, "Katamari/Enhancemen
                     "checked by the guards of the hooks that contain it")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 
+// legomovie-nx (2026-12-23): the two decoders of console run 2's profile (app/src/cpu/hot/banjo_hand_natives.h).
+REXCVAR_DEFINE_BOOL(legomovie_hand_inflate, true, "LegoMovie/Enhancements",
+                    "Hand-written native of the game's deflate block decoder (sub_8251EDF8, the streamed assets): the "
+                    "bit state and the output pointer in registers, written back once; checked by the guards of the "
+                    "hooks that contain it")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+REXCVAR_DEFINE_BOOL(legomovie_hand_jpeg_block, true, "LegoMovie/Enhancements",
+                    "Hand-written native of the cutscene video's JPEG block decoder (sub_82672948): the bit reader in "
+                    "registers, the frame's and memset's bytes as the original leaves them; checked by the guards of "
+                    "the hooks that contain it")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+
 // Port 438 (2026-11-30; Theft4-NX's theft4_merged_loads_verify, its U31 c2a5bf5): the PC test of the copies' merged
 // vector loads (tools/localize_native.py, merge_vector_loads; cpu/hot/banjo_merged_loads.h, Check). The guard compares a
 // copy only when it does not reach a call outside itself; this compares every merged load the run makes. Only in a
@@ -447,14 +459,14 @@ constexpr const char* kNames[kNatives] = {"memcpy", "memset", "constant writers"
                                           "XAudio voice filter", "XAudio channel mix", "matrix copy",
                                           "matrix multiplies", "translation matrix", "identity matrix",
                                           "matrix comparison", "word copy", "string hash",
-                                          "4-float parameter set", "matrix product", "four-vector set", "sphere-in-box test", "vector rotation", "point transform", "body integration", "sine", "transform chain", "box test", "translate and multiply"};
+                                          "4-float parameter set", "matrix product", "four-vector set", "sphere-in-box test", "vector rotation", "point transform", "body integration", "sine", "transform chain", "box test", "translate and multiply", "deflate block decoder", "video JPEG block decoder"};
 constexpr const char* kKeys[kNatives] = {"banjo_hand_memcpy", "banjo_hand_memset", "banjo_hand_constants",
                                          "banjo_hand_state_flush", "banjo_hand_audio_filter",
                                          "banjo_hand_xaudio_mix", "katamari_hand_matrix_copy",
                                          "katamari_hand_matrix_multiply", "katamari_hand_matrix_translation",
                                          "katamari_hand_matrix_identity", "katamari_hand_matrix_compare",
                                          "katamari_hand_copy_words", "katamari_hand_string_hash",
-                                         "katamari_hand_vec4_update", "katamari_hand_matrix_product", "katamari_hand_vector_set", "katamari_hand_sphere_box", "katamari_hand_rotate_vectors", "katamari_hand_transform_points", "katamari_hand_integrate", "katamari_hand_sine", "katamari_hand_transform_chain", "katamari_hand_box_test", "katamari_hand_translate_multiply"};
+                                         "katamari_hand_vec4_update", "katamari_hand_matrix_product", "katamari_hand_vector_set", "katamari_hand_sphere_box", "katamari_hand_rotate_vectors", "katamari_hand_transform_points", "katamari_hand_integrate", "katamari_hand_sine", "katamari_hand_transform_chain", "katamari_hand_box_test", "katamari_hand_translate_multiply", "legomovie_hand_inflate", "legomovie_hand_jpeg_block"};
 bool Own(uint32_t which) {
   return which == kMemcpy           ? bool(REXCVAR_GET(banjo_hand_memcpy))
          : which == kMemset         ? bool(REXCVAR_GET(banjo_hand_memset))
@@ -479,6 +491,8 @@ bool Own(uint32_t which) {
          : which == kXformChain     ? bool(REXCVAR_GET(katamari_hand_transform_chain))
          : which == kBoxTest        ? bool(REXCVAR_GET(katamari_hand_box_test))
          : which == kXlateMul       ? bool(REXCVAR_GET(katamari_hand_translate_multiply))
+         : which == kInflate        ? bool(REXCVAR_GET(legomovie_hand_inflate))
+         : which == kJpegBlock      ? bool(REXCVAR_GET(legomovie_hand_jpeg_block))
                                     : bool(REXCVAR_GET(katamari_hand_vec4_update));
 }
 // banjo_hot_count: calls by size, bucket 0 = size 0, bucket k = sizes [2^(k-1), 2^k).

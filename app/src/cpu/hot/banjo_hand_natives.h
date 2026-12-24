@@ -100,7 +100,9 @@ enum : uint32_t {
   kXformChain = 21,  // katamari-nx (2026-11-01, rc10): sub_82277E70
   kBoxTest = 22,     // sub_82265C08
   kXlateMul = 23,    // sub_8223A970
-  kNatives = 24
+  kInflate = 24,     // legomovie-nx (2026-12-23): sub_8251EDF8
+  kJpegBlock = 25,   // legomovie-nx (2026-12-23): sub_82672948
+  kNatives = 26
 };
 extern uint8_t g_state[kNatives];
 uint8_t Init(uint32_t which);
@@ -3190,3 +3192,309 @@ template <class S>
 // ported by tools/port_natives.py (cpu/hot/sdk/katamari_sdk_natives.h; their lines are the end of hand.txt). Kill switch:
 // CMake RENUT_KATAMARI_SDK_NATIVES (ON); OFF leaves declining wrappers, so the recompiled originals run.
 #include "cpu/hot/sdk/katamari_sdk_natives.h"
+
+// legomovie-nx (2026-12-23): The LEGO Movie Videogame's two decoders, written from their PowerPC statements (the listing
+// is in each comment). Each keeps the decoder's state in registers and writes it back once, where the original reloads
+// and stores it around every bit refill and every output byte. Every store the original makes that outlives the call
+// is made with the same bytes: its register saves below r1, its frame's words, the state, the output.
+namespace banjo::hand {
+namespace legomovie {
+
+[[gnu::always_inline]] inline uint32_t Ld32(uint8_t* base, uint32_t a) {
+  uint32_t v;
+  std::memcpy(&v, ::banjo::hot::Raw(base, a), 4);
+  return __builtin_bswap32(v);
+}
+[[gnu::always_inline]] inline uint32_t Ld16(uint8_t* base, uint32_t a) {
+  uint16_t v;
+  std::memcpy(&v, ::banjo::hot::Raw(base, a), 2);
+  return __builtin_bswap16(v);
+}
+[[gnu::always_inline]] inline uint32_t Ld8(uint8_t* base, uint32_t a) { return *::banjo::hot::Raw(base, a); }
+[[gnu::always_inline]] inline void St32(uint8_t* base, uint32_t a, uint32_t v) {
+  v = __builtin_bswap32(v);
+  std::memcpy(::banjo::hot::Raw(base, a), &v, 4);
+}
+[[gnu::always_inline]] inline void St16(uint8_t* base, uint32_t a, uint32_t v) {
+  const uint16_t h = __builtin_bswap16(uint16_t(v));
+  std::memcpy(::banjo::hot::Raw(base, a), &h, 2);
+}
+[[gnu::always_inline]] inline void St64(uint8_t* base, uint32_t a, uint64_t v) {
+  v = __builtin_bswap64(v);
+  std::memcpy(::banjo::hot::Raw(base, a), &v, 8);
+}
+// slw / srw / sraw: the shift amount's low six bits; 32 or more shifts everything out.
+[[gnu::always_inline]] inline uint32_t Slw(uint32_t x, uint32_t sh) { return (sh & 0x20u) ? 0u : x << (sh & 0x1Fu); }
+[[gnu::always_inline]] inline uint32_t Srw(uint32_t x, uint32_t sh) { return (sh & 0x20u) ? 0u : x >> (sh & 0x1Fu); }
+[[gnu::always_inline]] inline int32_t Sraw(int32_t x, uint32_t sh) {
+  return (sh & 0x20u) ? (x < 0 ? -1 : 0) : (x >> (sh & 0x1Fu));
+}
+// __savegprlr_N: std rK at -8 * (33 - K)(r1) for K = N..31, stw r12 (the link register) at -8(r1).
+template <int N, class S>
+[[gnu::always_inline]] inline bool SaveGprLr(PPCContext& ctx, uint8_t* base, S& s, uint32_t sp, uint32_t lr) {
+  const uint32_t lo = sp - 8u * uint32_t(33 - N);
+  if (!s.Note(lo, 8u * uint32_t(32 - N) + 4u)) [[unlikely]] return false;
+  const PPCRegister* regs[8] = {&ctx.r24, &ctx.r25, &ctx.r26, &ctx.r27, &ctx.r28, &ctx.r29, &ctx.r30, &ctx.r31};
+  for (int k = N; k <= 31; ++k) St64(base, sp - 8u * uint32_t(33 - k), regs[k - 24]->u64);
+  St32(base, sp - 8u, lr);
+  return true;
+}
+
+}  // namespace legomovie
+
+// sub_8251EDF8 - the game's deflate block decoder (its streamed assets; the busiest function of a job thread in console
+// run 2): decodes literal / length / distance codes until the end-of-block code, returns r3 = 1.
+//   state r3: +0 input pointer, +4 input end, +8 bit count, +12 bit buffer (LSB first), +16 output pointer;
+//   literal tables at r3 + 28, distance tables at r3 + 2048, each: u16 fast[512] (0xFFFF: the slow path), u32 limits at
+//   +1096 (signed compares, lengths from 10), u8 code lengths at +1156 + entry, u16 at +2 * (512 + len) and
+//   +2 * (562 + len) (the canonical base and offset), u16 symbols at +2 * (722 + index);
+//   lengths: extra bits at 0x820673D0, bases at 0x82067350; distances: extra bits at 0x833753D0, bases at 0x82067450.
+// A refill (bit count under 16, or under a code's extra bits) reads bytes while the count is at most 24; past the input
+// end it reads zeros and leaves the pointer. A copy is byte by byte from output - distance (overlaps repeat bytes).
+// The original stores the bit state after every code and the output pointer after every byte; here they are written
+// once at the end, with the values the original leaves. Register saves: __savegprlr_25. Registers: r3 = 1; the
+// non-volatiles as they came; r4-r12, ctr, cr6 and xer are the original's scratch (not reproduced).
+namespace n_8251EDF8 {
+
+template <class S>
+[[gnu::always_inline]] inline bool Native(PPCContext& __restrict ctx, uint8_t* base, [[maybe_unused]] S& s) {
+  using namespace legomovie;
+  if (!On(kInflate)) [[unlikely]] return false;
+  s.Hand(kInflate, 0);
+  const uint32_t st = ctx.r3.u32, sp = ctx.r1.u32;
+  if (!SaveGprLr<25>(ctx, base, s, sp, uint32_t(ctx.lr))) [[unlikely]] return true;
+  uint32_t in = Ld32(base, st), end = Ld32(base, st + 4u), buf = Ld32(base, st + 12u), out = Ld32(base, st + 16u);
+  int32_t cnt = int32_t(Ld32(base, st + 8u));
+  const uint32_t out0 = out;
+  bool stopped = false;
+  auto refill = [&]() {
+    do {
+      uint32_t b = 0;
+      if (in < end) {
+        b = Ld8(base, in);
+        ++in;
+      }
+      buf |= Slw(b, uint32_t(cnt));
+      cnt += 8;
+    } while (cnt <= 24);
+  };
+  auto decode = [&](uint32_t t) -> uint32_t {
+    const uint32_t e = Ld16(base, t + ((buf << 1) & 0x3FEu));
+    if (e < 65535u) {
+      const uint32_t len = Ld8(base, t + e + 1156u);
+      buf = Srw(buf, len);
+      cnt -= int32_t(len);
+      return Ld16(base, t + ((e + 722u) << 1));
+    }
+    uint32_t r = buf & 0xFFFFu;
+    r = ((r >> 1) & 0x5555u) | ((r & 0x5555u) << 1);
+    r = ((r >> 2) & 0x3333u) | ((r & 0x3333u) << 2);
+    r = ((r >> 4) & 0x0F0Fu) | ((r & 0x0F0Fu) << 4);
+    r = ((r >> 8) & 0x00FFu) | ((r & 0x00FFu) << 8);
+    uint32_t a = t + 1096u, len = 10;
+    int32_t lim = int32_t(Ld32(base, a));
+    while (int32_t(r) >= lim) {
+      a += 4u;
+      lim = int32_t(Ld32(base, a));
+      ++len;
+    }
+    const uint32_t first = Ld16(base, t + ((len + 512u) << 1)), offset = Ld16(base, t + ((len + 562u) << 1));
+    buf = Srw(buf, len);
+    cnt -= int32_t(len);
+    const uint32_t index = uint32_t(Sraw(int32_t(r), 16u - len)) - first + offset;
+    return Ld16(base, t + ((index + 722u) << 1));
+  };
+  auto extra = [&](uint32_t bits, uint64_t value) -> uint64_t {
+    if (bits == 0) return value;
+    if (cnt < int32_t(bits)) refill();
+    const uint32_t mask = Slw(1u, bits) - 1u;
+    value += buf & mask;
+    buf = Srw(buf, bits);
+    cnt -= int32_t(bits);
+    return value;
+  };
+  for (;;) {
+    if (cnt < 16) refill();
+    const uint32_t sym = decode(st + 28u);
+    if (sym < 256u) {
+      if (!s.Note(out, 1)) [[unlikely]] { stopped = true; break; }
+      *::banjo::hot::Raw(base, out) = uint8_t(sym);
+      ++out;
+      continue;
+    }
+    if (sym == 256u) break;
+    const uint32_t k = (sym - 257u) << 2;
+    const uint64_t len = extra(Ld32(base, 0x820673D0u + k), Ld32(base, 0x82067350u + k));
+    if (cnt < 16) refill();
+    const uint32_t d = decode(st + 2048u) << 2;
+    const uint32_t dist = uint32_t(extra(Ld32(base, 0x833753D0u + d), Ld32(base, 0x82067450u + d)));
+    if (uint32_t(len) == 0) continue;
+    const uint32_t src = out - dist;
+    if (len <= 0xFFFFFFFFull && detail::Straight(out, uint32_t(len)) && detail::Straight(src, uint32_t(len))) {
+      const uint32_t n = uint32_t(len);
+      if (!s.Note(out, n)) [[unlikely]] { stopped = true; break; }
+      uint8_t* dp = ::banjo::hot::Raw(base, out);
+      const uint8_t* sp8 = ::banjo::hot::Raw(base, src);
+      if (dist >= n) {
+        std::memmove(dp, sp8, n);  // no overlap behind the output: what the byte loop leaves (memmove if src is ahead)
+      } else {
+        for (uint32_t i = 0; i < n; ++i) dp[i] = sp8[i];  // repeats the last `dist` bytes, as the byte loop
+      }
+      out += n;
+    } else {
+      for (uint64_t i = 0; i < len; ++i) {
+        if (!s.Note(out, 1)) [[unlikely]] { stopped = true; break; }
+        *::banjo::hot::Raw(base, out) = *::banjo::hot::Raw(base, src + uint32_t(i));
+        ++out;
+      }
+      if (stopped) break;
+    }
+  }
+  if (out != out0) ::banjo::hot::Card(base, out0, out - out0);
+  if (stopped) return true;
+  if (!s.Note(st, 4) || !s.Note(st + 8u, 12)) [[unlikely]] return true;
+  St32(base, st, in);
+  St32(base, st + 8u, uint32_t(cnt));
+  St32(base, st + 12u, buf);
+  St32(base, st + 16u, out);
+  ::banjo::hot::Card(base, st, 20);
+  ctx.r3.u64 = 1;
+  return true;
+}
+
+}  // namespace n_8251EDF8
+
+// sub_82672948 - the cutscene video's JPEG block decoder (baseline Huffman; called per 8x8 block by sub_82674FE0,
+// before the IDCT sub_826738D8): r3 = decoder, r4 = the block's 64 coefficients (s16, big-endian), r5 = DC table,
+// r6 = AC table, r7 = component; returns r3 = 1.
+//   bit reader (MSB first): decoder +9448 buffer, +9452 count, +9228 input pointer, +9232 input end; a refill takes a
+//   byte while the count is at most 24 (zero past the end, the pointer left), buffer = buffer << 8 | byte;
+//   tables: u8 fast[1024] (255: the slow path), code lengths +1792, values +1536, u32 limits +2096 (unsigned, lengths from
+//   11), u32 at +4 * (531 + len) (the index base); masks (1 << n) - 1 at 0x833FF6C8, zigzag at 0x833FF918;
+//   DC prediction per component at decoder + 44 * component + 9288.
+// The original keeps the count in a frame word (r1 - 160 + 80) that its out-of-line refill sub_826728F8 updates
+// through a pointer, zeroes the block with the C runtime memset sub_83131578 (its own register saves in this frame) and
+// stores the bit state at every refill. Here all of that is in registers; the stores that outlive the call get the
+// bytes the original leaves: __savegprlr_24, the back chain, the count's word (its last value), memset's saves (r29 =
+// the component, r30 = the DC size, r31 = the count then, its return address 0x82672A38), the block, the prediction,
+// the bit state. Declined (nothing written) if memset's stride word (0x8346AF30) is not 16 (its stvx loop would step
+// otherwise) or the block wraps. Registers: r3 = 1, the rest as the original leaves them or its scratch.
+namespace n_82672948 {
+
+template <class S>
+[[gnu::always_inline]] inline bool Native(PPCContext& __restrict ctx, uint8_t* base, [[maybe_unused]] S& s) {
+  using namespace legomovie;
+  if (!On(kJpegBlock)) [[unlikely]] return false;
+  const uint32_t st = ctx.r3.u32, coef = ctx.r4.u32, dct = ctx.r5.u32, act = ctx.r6.u32, sp = ctx.r1.u32;
+  const uint64_t comp = ctx.r7.u64;
+  if (Ld32(base, 0x8346AF30u) != 16u || !detail::Straight(coef, 128)) [[unlikely]] return false;
+  s.Hand(kJpegBlock, 0);
+  constexpr uint32_t kMask = 0x833FF6C8u, kZigzag = 0x833FF918u;
+  const uint32_t frame = sp - 160u, slot = frame + 80u;
+  if (!SaveGprLr<24>(ctx, base, s, sp, uint32_t(ctx.lr))) [[unlikely]] return true;
+  if (!s.Note(frame, 4)) [[unlikely]] return true;
+  St32(base, frame, sp);  // stwu r1,-160(r1)
+  uint32_t in = Ld32(base, st + 9228u), buf = Ld32(base, st + 9448u);
+  const uint32_t end = Ld32(base, st + 9232u);
+  auto byte = [&]() -> uint32_t {
+    if (in < end) return Ld8(base, in++);
+    return 0;
+  };
+  uint32_t slotv = Ld32(base, st + 9452u);  // stw r10,80(r1)
+  // sub_826728F8 on the frame word: adds 8 to it per byte while it is at most 24.
+  auto refill_word = [&]() {
+    do {
+      buf = (buf << 8) | byte();
+      slotv += 8u;
+    } while (int32_t(slotv) <= 24);
+  };
+  if (int32_t(slotv) < 16) refill_word();
+  uint64_t r31;  // the count as the original's r31 holds it (64-bit: memset saves it whole)
+  // A code of table t with the count c (zero-extended): its entry's address (the value is the byte at +1536).
+  auto code = [&](uint32_t t, uint64_t& c) -> uint32_t {
+    const uint32_t e = Ld8(base, t + (Srw(buf, uint32_t(c) - 10u) & 0x3FFu));
+    if (e < 255u) {
+      c -= Ld8(base, t + e + 1792u);
+      return t + e;
+    }
+    const uint32_t c16 =
+        (int32_t(uint32_t(c)) < 16 ? Slw(buf, 16u - uint32_t(c)) : Srw(buf, uint32_t(c) - 16u)) & 0xFFFFu;
+    uint32_t a = t + 2096u, len = 11, lim = Ld32(base, a);
+    while (c16 >= lim) {
+      a += 4u;
+      lim = Ld32(base, a);
+      ++len;
+    }
+    c -= len;
+    return (Srw(buf, uint32_t(c)) & Ld32(base, kMask + (len << 2))) + Ld32(base, t + ((len + 531u) << 2)) + t;
+  };
+  // receive / extend of `size` bits; the out-of-line refill (on the frame word) when fewer are left.
+  auto value = [&](uint32_t size) -> uint32_t {
+    const uint32_t half = Slw(1u, size - 1u);
+    if (int32_t(uint32_t(r31)) < int32_t(size)) {
+      slotv = uint32_t(r31);  // (the word holds r31 here: stored right after the code)
+      refill_word();
+      r31 = slotv;
+    }
+    r31 -= size;
+    const uint32_t v = Srw(buf, uint32_t(r31)) & Ld32(base, kMask + (size << 2));
+    return v < half ? v - Slw(1u, size) + 1u : v;
+  };
+  r31 = slotv;
+  const uint32_t dc_entry = code(dct, r31);
+  const uint32_t dc_size = Ld8(base, dc_entry + 1536u);
+  slotv = uint32_t(r31);
+  // sub_83131578(block, 0, 128): its __savegprlr_29 in this frame, then 128 zero bytes.
+  if (!s.Note(frame - 32u, 28)) [[unlikely]] return true;
+  St64(base, frame - 32u, comp);
+  St64(base, frame - 24u, dc_size);
+  St64(base, frame - 16u, r31);
+  St32(base, frame - 8u, 0x82672A38u);
+  if (!s.Note(coef, 128)) [[unlikely]] return true;
+  std::memset(::banjo::hot::Raw(base, coef), 0, 128);
+  ::banjo::hot::Card(base, coef, 128);
+  const uint32_t diff = dc_size ? value(dc_size) : 0u;
+  const uint32_t pred_at = st + uint32_t(comp * 44u) + 9288u;
+  const uint32_t pred = Ld32(base, pred_at) + diff;
+  if (!s.Note(pred_at, 4)) [[unlikely]] return true;
+  St32(base, pred_at, pred);
+  ::banjo::hot::Card(base, pred_at, 4);
+  St16(base, coef, pred);  // (noted with the block)
+  uint32_t k = 1;
+  do {
+    if (int32_t(uint32_t(r31)) < 16) {
+      do {
+        buf = (buf << 8) | byte();
+        r31 += 8u;
+      } while (int32_t(uint32_t(r31)) <= 24);
+    }
+    const uint32_t rs = Ld8(base, code(act, r31) + 1536u);
+    slotv = uint32_t(r31);
+    const uint32_t size = rs & 15u;
+    if (size == 0) {
+      if (rs != 240u) break;
+      k += 16u;
+      continue;
+    }
+    const uint32_t pos = (rs >> 4) + k;
+    const uint32_t v = value(size);
+    const uint32_t at = coef + (Ld8(base, kZigzag + pos) << 1);
+    k = pos + 1u;
+    if (!s.Note(at, 2)) [[unlikely]] return true;
+    St16(base, at, v);
+    if (at - coef >= 127u) ::banjo::hot::Card(base, at, 2);  // (inside the block: carded with it)
+  } while (int32_t(k) < 64);
+  if (!s.Note(slot, 4) || !s.Note(st + 9228u, 4) || !s.Note(st + 9448u, 8)) [[unlikely]] return true;
+  St32(base, slot, slotv);
+  St32(base, st + 9228u, in);
+  St32(base, st + 9448u, buf);
+  St32(base, st + 9452u, uint32_t(r31));
+  ::banjo::hot::Card(base, st + 9228u, 4);
+  ::banjo::hot::Card(base, st + 9448u, 8);
+  ctx.r3.u64 = 1;
+  return true;
+}
+
+}  // namespace n_82672948
+
+}  // namespace banjo::hand

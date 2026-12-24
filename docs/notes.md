@@ -434,3 +434,45 @@ steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 
 - Next round (needs tests): this game's hot_functions.txt (empty since the base's was removed) for the machine copies;
   natives for the inflate decoder sub_8251EDF8 (asset streaming worker) and the video decoder's IDCT sub_826738D8 and
   block decoder sub_82674FE0 (main thread). run1's GPU fence waits ~0 ms/s: CPU-bound, not GPU.
+
+## Round 4 (2026-12-23): machine copies, two hand natives, one training run, one final build
+
+- The user (after run 3: "runs better for sure, still slow downs in few parts"): items 1-3 (machine copies, the asset
+  decompressor, the video decoder) in one training run and one final build.
+- Lists from pgo-inplace (run2b's counts): `switch_hot_bulk.py --pgo pgo-inplace --write localized_bulk.txt --merge`
+  (twice: the second pass gave 5 busiest copies closure=24000 member=4800): 146 functions (left out: 51 small, 12
+  tiny leaves, 5 app-mentioned, 3 host-defined); `hot_layout.py --make-list-pgo` 8152 functions; `pgo_hot_edges.py`
+  3753 edges to 105 leaves. Then the two natives' functions moved to localized.txt: 144 bulk + 2.
+- Hand natives (banjo_hand_natives.h, namespace legomovie + n_8251EDF8 / n_82672948; keys legomovie_hand_inflate and
+  legomovie_hand_jpeg_block, kInflate 24 / kJpegBlock 25; hand.txt exact=r3):
+  - sub_8251EDF8: deflate block decoder (LSB-first bits, 9-bit fast tables, canonical slow path, length / distance
+    tables at 0x82067350 / 0x820673D0 / 0x82067450 / 0x833753D0). The original reloads and stores the bit state and
+    the output pointer around every refill and byte; the native keeps them in registers and stores them once.
+  - sub_82672948: the cutscene video's baseline-JPEG block decoder (MSB-first bits, DC prediction per component, AC
+    run/size, zigzag at 0x833FF918, masks at 0x833FF6C8); its count lives in a frame word its refill sub_826728F8
+    updates by pointer, and memset sub_83131578 zeroes the block. The native reproduces every outliving store
+    (__savegprlr_24, back chain, the frame word's last value, memset's __savegprlr_29 with r29/r30/r31 and lr
+    0x82672A38, the block, the prediction, the bit state); declines if memset's stride word 0x8346AF30 is not 16.
+  - Declined (recorded): the IDCT sub_826738D8 (vector float multiply / add chains with exact 360 rounding: the guide's
+    "costs a rewrite does not remove"); it is a machine copy. sub_82674FE0 is the macroblock loop (its samples are its
+    inlined callees); a copy.
+  - The guard compares every byte either form writes, stack included (no exclusion below r1): hence the frame bytes.
+    Both natives' callees are closure members with logged forms (n_82672948.h), so the reference runs them.
+- post_codegen in full (a first try was killed by a `head` pipe at step 8; the full run restores each step first):
+  115 steps, exit 0, peak 89.9 %; localize: 2 copies + 144 bulk in 12 shards, in place; 32 MMIO accesses guarded.
+- The PC save of sound1 moved to out/pc_user.sound1 (the verify run takes the new-game path through the intro).
+- PC build: a first try stopped at XenosRecomp's sub-build ("dxcompiler.lib missing", the file present: transient);
+  the retry passed it.
+- PC build (app/out/pc, hooked, guard forms): 273 steps, exit 0, peak 84.4 %.
+- guard1 (tools/run_pc_verify.ps1, 620 s, new-game route 45:START,50:START, A every 3 s, sticks from 200 s; every
+  call of every hook compared: banjo_hot_guard_calls 4000, period 1, banjo_cpu_verify on): the intro video played.
+  - sub_82672948 (the JPEG native): 16,345,608 calls compared, 0 differences. sub_8251EDF8 (the deflate native):
+    3,641 calls, 0 differences.
+  - Copies: 137 hooks reached; 116,196,056 calls compared; 2 differences, both a volatile register at the return with
+    memory equal: sub_825DAB70 r4 (a frame address 0x38 apart; its three call sites return or call sub_825DB9E0, which
+    writes r4 before reading it) and sub_8288C2E0 r6 (0 against 0x3F941CBC; its two call sites return or call
+    sub_828799E8, whose memcpy writes r6 first). The copies' LiveOut leaves those write-backs out (idea 37) and the
+    guard compares them: dead at every caller (the guide's section 2.5 case). Both copies kept.
+  - Every [verify] self-check 0 differences (r1 mirror 884.9 M calls, read-only folds 248.6 M, call reloads 6.9 M,
+    stack forwards 0.5 M, flush-mode flow 846.6 M); log errors: only the usual two ResolvePath(update:\).
+  - The guard's own save moved to out/pc_user.guard1; the user's sound1 save is back in out/pc_user.
