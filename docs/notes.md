@@ -502,3 +502,22 @@ steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 
   change x27, 0 host functions call the game without RexGuestCall.
 - builds/run5_SD/switch/legomovie-nx: legomovie-nx.nro (md5 aac5bb5e24f8, 130,747,531 bytes) and run 3's
   legomovie.toml; STEPS.txt. ELF in builds/run5_elf/legomovie-nx_final.elf. The pgo-inplace .gcda stay uncommitted.
+
+## 2026-12-23/24: release 0.1.0
+
+- The player's shader tool (tools/legomovie_switch_shaders.py, shader_tool/): Default.xex's image (xex_unpack.exe) and
+  the GAME archives (tt_dat_shaders.exe) gave 7,637 containers (393 in the image), the build's count; all 7,637 GLSL
+  files byte-identical to out/deko3d_shaders/glsl_opt; 3012 s on this laptop; deko3d_glsl.bin 14.9 MB.
+- The release NRO (app/out/switch-pgo-use, PGO use from run 4, LTO, empty shader table): build_switch.bat had kept
+  BANJO_RENUT_RELEASE_SHADERS OFF in the existing folder (CMAKE_EXTRA reaches only a new folder), caught in its
+  CMakeCache during the link and stopped; RELEASE_SHADERS now reconfigures it (781873eb). The rebuilt NRO: 100.8 MB, no
+  BDKG inside, fixed_ctx_check clean.
+- emu_release1 (the release NRO, the tool's deko3d_glsl.bin, the dev caches set aside as a new player has none):
+  "7637 shaders from the installed package, 0 of this build's own", no shader misses, menus drawn right.
+- tools/package_release_legomovie.py: ready (after the base docs' example address 192.168.0.20 became 192.168.x.y);
+  the packaged shader tool's imports, programs and DXC download checked in its own folder.
+- History rewritten before publishing (the user: no Claude co-author, one README credit line): the Co-Authored-By
+  trailers dropped and the base's Beautiful Katamari artwork (katamari_icon.jpg, the old app.ico) taken out of every
+  commit; the trees otherwise unchanged. The local branch backup-before-rewrite keeps the old history. ncaa14-nx's
+  published history got the same trailer rewrite (force-pushed from a fresh clone; D:\ncaa14 untouched).
+- Published: github.com/16bryxn/legomovie-nx (public), release v0.1.0 (legomovie-nx-0.1.0.zip, the debug ELF).
