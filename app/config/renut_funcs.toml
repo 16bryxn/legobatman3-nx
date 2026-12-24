@@ -1,8 +1,9 @@
 # legomovie-nx: function boundaries the analysis needs for The LEGO Movie Videogame (title 57520841); Katamari's removed
 # 2026-12-22. Entries come from this game's own censuses (docs/notes.md).
+# legobatman3-nx (2026-12-24): LEGO Movie's entries removed (its addresses); LB3's are added as they are found.
 [functions]
-# Code generation pass 1 (2026-12-22): branch targets in .pdata gaps, reached only by tail branches ("target not in any
+# Code generation pass 1 (2026-12-24): branch targets in .pdata gaps, reached only by tail branches ("target not in any
 # function"). Each starts with a real instruction after the previous piece's closing b / bctr.
-"0x829302C0" = { }  # b from 0x82935338 and 0x829352EC; after the b at 0x829302BC; 55 instructions to its first blr / b
-"0x824F3560" = { }  # b from 0x82FF32AC; after mtctr / bctr; addi r11,r3,12 first (a thunk); next .pdata start +0x28
-"0x82E5D9A0" = { }  # b from 0x823753C8; after mtctr / bctr; lwz r11,0(r3) first (a thunk); next .pdata start +0x18
+"0x82B14B00" = { }  # b from 0x82B14C50, 0x82B14D90, 0x82B14ED0, 0x82B1E560; after the b at 0x82B14AFC; cmplwi r4,0 first
+"0x82A81EA8" = { }  # b from 0x82A86ADC, 0x82A86B28; after the b at 0x82A81EA4; lwz r11,56(r3) first
+"0x82CB9BD8" = { }  # b from 0x82525EB8; after mtctr / bctr; four stores then blr (a setter)

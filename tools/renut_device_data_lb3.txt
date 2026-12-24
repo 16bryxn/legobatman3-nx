@@ -1,0 +1,17 @@
+# legobatman3-nx (2026-12-24): LB3's guest DATA addresses for the renderer, one per LEGO Movie address that
+# tools/renut_device_remap_legomovie.py writes (same names). Columns: name, LEGO Movie's address, LB3's address, the LB3
+# code that forms it (read in LB3's image, work/image.bin, base 0x82000000). Function addresses are the ones in
+# tools/renut_hook_map_lb3.txt.
+kRenderStateTable           0x8346B118  0x83834280  InitializeApiState 83302B20's first loop: lis 0x8383 / addi 17024 (r29), 12-byte records, cmplwi 404 (101 records); every default equal to NCAA's 0x83E46C20 (and LEGO Movie's)
+kSamplerStateTable          0x8346B5D8  0x83834740  InitializeApiState 83302B20's second loop: lis 0x8383 / addi 18240, cmplwi 80 (20 records); every default equal to NCAA's 0x83E470E0; 0x4C0 after the render table, as in LEGO Movie
+kFormatTable                0x82255450  0x822889E0  GetSubresourceLayout 832F0308: lis 0x8229 / addi -30240, indexed (format & 63) * 2, lbzx at +1; 64 entries (128 bytes) equal to NCAA's 0x82003170
+kGlobalQwordVa              0x8346B7A0  0x83834908  CreateDevice 832EB330's helper 833031D8 (before the type-2 path 83303248): lis 0x8383 / `ld r11,18696(r11); std r11,11008(r3)`; 0x688 after the render table, as in LEGO Movie
+kVdGlobalDeviceImportSlot   0x82000610  0x820006B8  D3DResource_Destroy 83300288 reads it (lis 0x8200 / lwz 1720); the unresolved image holds 0x000101BE there (xboxkrnl ordinal 446, VdGlobalDevice); the next slot 0x820006BC holds 0x000101BF (447, VdGlobalXamDevice), which Destroy reads for process type 2
+kFullViewport               0x82256C14  0x8228A264  SetSurfaceInfo 832F5BB8's argument to SetViewport 832F5B18 (lis 0x8229 / addi -23964 into r4, then b SetViewport); holds {0, 0, 0xFFFF, 0xFFFF, 0.0, 1.0}, the only aligned copy of that pattern in the image
+kHiZOwnerVa                 0x8375F66C  0x83B055BC  D3DResource_Destroy 83300288 clears it (stw 21948 off lis 0x83B0), CreateSurface 832F1020 reads and sets it (lwz / stw 21948 off lis 0x83B0)
+kGameNoLargePagesVa         0x8375F654  0x83B052A4  the two XPhysicalAlloc wrappers 832DB358 and 832DB3E0 (lis 0x83B0 / lwz 21156; `rlwinm r5,r5,0,3,1` / `rlwinm r11,r11,0,3,1` while set, then MmAllocatePhysicalMemoryEx); the only two readers of the word; LEGO Movie's 8312FA58 / 8312FAE0 + 0x1AB900
+kSkipExportNanVertex        0x8375FAE4  0x83B05A34  DoBeginExportNanVertex 832FFBA0 (BeginExport 83300020's call): lis 0x83B0 / lwz 23092, skips the body when non-zero
+kSkipExport512Pixels        0x8375FAE0  0x83B05A30  the 512-pixel draw 832FFA48 (BeginExport's and EndExport 832FFF28's call): lis 0x83B0 / lwz 23088, skips the body when non-zero
+kDeviceCapsVa               0           0           LB3 links no GetDeviceCaps either (the hook is not bound)
+# The layout of the D3D globals at 0x83B05xxx differs from LEGO Movie's 0x8375Fxxx (no-large-pages to HiZ owner: +0x318
+# in LB3, +0x18 in LEGO Movie); each address above comes from its own code, none by offset.

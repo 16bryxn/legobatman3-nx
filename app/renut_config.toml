@@ -40,8 +40,8 @@ non_argument_as_local = false
 
 # Found by shape (tools/phase0/setjmp_shape.py: f14-f31 then r13-r31 stored / loaded on one base register); the same
 # scan finds NCAA 14's known pair (839D95C0 / 839D9190) with the same lengths (87 / 95 instructions) and tails.
-setjmp_address = 0x831832C0
-longjmp_address = 0x83182FA0
+setjmp_address = 0x83271140
+longjmp_address = 0x83272DD0
 
 project_name = "renut"
 file_path = "assets/default.xex"

@@ -819,8 +819,8 @@ constexpr SamplerStateFn kSamplerStateFns[kSamplerStates] = {
 };
 
 // N&B's state tables: {getter, setter, default} per state.
-constexpr u32 kRenderStateTable = 0x8346B118;  // katamari-nx: 0x82D8A948->0x82AD8E48; legomovie-nx: 0x82AD8E48->0x8346B118
-constexpr u32 kSamplerStateTable = 0x8346B5D8;  // katamari-nx: 0x82D8AE28->0x82AD9308; legomovie-nx: 0x82AD9308->0x8346B5D8
+constexpr u32 kRenderStateTable = 0x83834280;  // katamari-nx: 0x82D8A948->0x82AD8E48; legomovie-nx: 0x82AD8E48->0x8346B118; legobatman3-nx: 0x8346B118->0x83834280
+constexpr u32 kSamplerStateTable = 0x83834740;  // katamari-nx: 0x82D8AE28->0x82AD9308; legomovie-nx: 0x82AD9308->0x8346B5D8; legobatman3-nx: 0x8346B5D8->0x83834740
 constexpr u32 kTextureSamplers = 26;
 
 u32 TableWord(u32 table, u32 index, u32 field) {
@@ -1894,7 +1894,7 @@ namespace {
 
 // Per D3DFORMAT (low 6 bits) its format description; 0xF00 marks a float
 // depth format (word_82005200).
-constexpr u32 kFormatTable = 0x82255450;  // katamari-nx: 0x82005200->0x820FA9D0; legomovie-nx: 0x820FA9D0->0x82255450
+constexpr u32 kFormatTable = 0x822889E0;  // katamari-nx: 0x82005200->0x820FA9D0; legomovie-nx: 0x820FA9D0->0x82255450; legobatman3-nx: 0x82255450->0x822889E0
 // The register packets between RB_COPY_CONTROL and RB_COPY_DEST_INFO.
 constexpr u32 kCopyControl = 0x2A18;
 constexpr u32 kCopyDestInfo = 0x2A24;
@@ -2143,8 +2143,8 @@ constexpr u32 kExportNanVertexDone = 0x3658;  // katamari-nx: 0x34C4->0x34AC; le
 constexpr u32 kExportFlags = 0x365C;  // katamari-nx: 0x34C8->0x34B0; legomovie-nx: 0x34B0->0x365C
 // N&B's switches for the two GPU workarounds below (dword_82E1A9E4/9E8). katamari-nx: XDK 2.0.5632 has no memexport
 // (no BeginExport / EndExport, the export hooks are not registered), so no such words: 0 = not set.
-constexpr u32 kSkipExportNanVertex = 0x8375FAE4;  // legomovie-nx: 0->0x8375FAE4
-constexpr u32 kSkipExport512Pixels = 0x8375FAE0;  // legomovie-nx: 0->0x8375FAE0
+constexpr u32 kSkipExportNanVertex = 0x83B05A34;  // legomovie-nx: 0->0x8375FAE4; legobatman3-nx: 0x8375FAE4->0x83B05A34
+constexpr u32 kSkipExport512Pixels = 0x83B05A30;  // legomovie-nx: 0->0x8375FAE0; legobatman3-nx: 0x8375FAE0->0x83B05A30
 
 u32 GuestWord(u32 va) {
   if (!va)

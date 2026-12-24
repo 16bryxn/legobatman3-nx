@@ -14,8 +14,8 @@ $ryu = "D:\devtools\ryubing-nx\build\Ryujinx.exe"
 $env:DOTNET_ROOT = "D:\devtools\ryubing-nx\dotnet"
 $data = "D:\legomovie\emu\data"
 # Ryujinx starts an NRO without argv: the app then takes REX_SWITCH_FALLBACK_EXE (app/CMakeLists.txt) as its own path.
-$sd = Join-Path $data "sdcard\switch\legomovie-nx"
-$nro = Join-Path $sd "legomovie-nx.nro"
+$sd = Join-Path $data "sdcard\switch\legobatman3-nx"
+$nro = Join-Path $sd "legobatman3-nx.nro"
 $out = Join-Path $root "out\emu_runs\$Name"
 if (Get-Process -Name Ryujinx -ErrorAction SilentlyContinue) { Write-Output "a Ryujinx is running (another port's?): not starting"; exit 2 }
 $os = Get-CimInstance Win32_OperatingSystem
@@ -25,7 +25,7 @@ $built = Join-Path $root "app\out\$Build\renut.nro"
 if (-not (Test-Path $built)) { Write-Output "no NRO at $built"; exit 4 }
 Copy-Item $built $nro -Force
 # ilomilo-nx (2026-11-25; renut-ultimate port 291): the SD's own toml is put back after the run.
-$sdToml = Join-Path $sd "legomovie.toml"
+$sdToml = Join-Path $sd "legobatman3.toml"
 $savedToml = Join-Path $root "out\emu_sd_toml_saved.toml"
 # Port 983 (tools/emu_toml_check.py): a test toml with keys inside an [input_pN] table (after its header, so not read) is
 # refused before the SD's toml changes; renut_prefetch_selftest = false goes above its first table unless it sets the key.

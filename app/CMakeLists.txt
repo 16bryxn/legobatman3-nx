@@ -505,7 +505,7 @@ endif()
 # shader harvest): src/katamari_keys.cpp defines the keys of those files that the kept ones still read.
 # renut-ultimate (2026-11-20, port 193): the game's name in the build stamp (src/build_stamp.cpp) and the NRO's title. A
 # port sets its own here.
-set(RENUT_GAME_NAME "The LEGO Movie Videogame")
+set(RENUT_GAME_NAME "LEGO Batman 3: Beyond Gotham")  # legobatman3-nx
 
 # pokersmash-nx (2026-11-25): the number of bulk-copy shards, set here only. tools/localize_native.py reads this line
 # (one app/generated/hot/banjo_hot_bulk_<k>.inc per shard) and each shard k is compiled by src/cpu/banjo_hot_shard_<k>.cpp
@@ -658,7 +658,7 @@ endif()
 # banjo-nx (2026-10-17): Ryujinx starts NROs without argv[0]; the SDK then takes the NRO's usual place on the SD
 # (sdk/src/core/filesystem_posix.cpp). A console's hbloader always passes the path, so nothing changes there.
 if(REXGLUE_PLATFORM_SWITCH AND TARGET rexcore)
-    target_compile_definitions(rexcore PRIVATE REX_SWITCH_FALLBACK_EXE="/switch/legomovie-nx/legomovie-nx.nro")  # legomovie-nx
+    target_compile_definitions(rexcore PRIVATE REX_SWITCH_FALLBACK_EXE="/switch/legobatman3-nx/legobatman3-nx.nro")  # legomovie-nx
 endif()
 
 # banjo-nx (2026-10-16): Renut's Direct3D-level renderer as a second renderer, chosen at boot (banjo_renderer = "renut";
@@ -1727,8 +1727,8 @@ if(REXGLUE_PLATFORM_SWITCH)
     # katamari-nx (2026-11-02, the user: only these settings in the toml, the rest hardcoded; sa2-nx's design): the fixed
     # settings compiled in (src/renut_app.h BuiltInConfig), and the player's katamari.toml, written next to the NRO when
     # it is missing (DefaultConfigFile). KATAMARI_BUILTIN_CONFIG=OFF: test builds that read a full renut.toml.
-    # legomovie-nx (2026-12-22): the base's option name kept; LEGO's files app/legomovie_switch_defaults.toml and
-    # app/legomovie_switch.toml (the player's legomovie.toml, src/renut_app.h).
+    # legomovie-nx (2026-12-22): the base's option name kept; LEGO's files app/legobatman3_switch_defaults.toml and
+    # app/legobatman3_switch.toml (the player's legomovie.toml, src/renut_app.h).
     option(KATAMARI_BUILTIN_CONFIG "Switch: the fixed settings compiled in, the player's options in legomovie.toml" ON)
     if(KATAMARI_BUILTIN_CONFIG)
         # ssasr-nx (2026-11-28; port 394): both files parsed here as the runtime will (strict TOML: Python's tomllib). The
@@ -1742,7 +1742,7 @@ if(REXGLUE_PLATFORM_SWITCH)
             if(NOT Python3_EXECUTABLE)
                 message(STATUS "RENUT_TOML_CHECK: no Python 3 found, the tomls are not checked")
             else()
-                foreach(_renut_toml legomovie_switch_defaults.toml legomovie_switch.toml)
+                foreach(_renut_toml legobatman3_switch_defaults.toml legobatman3_switch.toml)
                     execute_process(
                         COMMAND "${Python3_EXECUTABLE}" -c "import sys, tomllib; tomllib.load(open(sys.argv[1], 'rb'))"
                                 "${CMAKE_CURRENT_SOURCE_DIR}/${_renut_toml}"
@@ -1759,18 +1759,18 @@ if(REXGLUE_PLATFORM_SWITCH)
                 endforeach()
             endif()
         endif()
-        file(READ "${CMAKE_CURRENT_SOURCE_DIR}/legomovie_switch_defaults.toml" KATAMARI_BUILTIN_TEXT)
-        file(READ "${CMAKE_CURRENT_SOURCE_DIR}/legomovie_switch.toml" KATAMARI_PLAYER_TEXT)
+        file(READ "${CMAKE_CURRENT_SOURCE_DIR}/legobatman3_switch_defaults.toml" KATAMARI_BUILTIN_TEXT)
+        file(READ "${CMAKE_CURRENT_SOURCE_DIR}/legobatman3_switch.toml" KATAMARI_PLAYER_TEXT)
         configure_file("${CMAKE_CURRENT_SOURCE_DIR}/src/katamari_builtin_config.h.in"
                        "${CMAKE_CURRENT_BINARY_DIR}/builtin_config/katamari_builtin_config.h" @ONLY)
         target_include_directories(renut PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/builtin_config")
         target_compile_definitions(renut PRIVATE KATAMARI_BUILTIN_CONFIG=1)
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-                     "${CMAKE_CURRENT_SOURCE_DIR}/legomovie_switch_defaults.toml"
-                     "${CMAKE_CURRENT_SOURCE_DIR}/legomovie_switch.toml")
+                     "${CMAKE_CURRENT_SOURCE_DIR}/legobatman3_switch_defaults.toml"
+                     "${CMAKE_CURRENT_SOURCE_DIR}/legobatman3_switch.toml")
     endif()
     # legomovie-nx (2026-12-22): an original icon (tools/switch/icon/make_icon.py draws it; no game art, no logo).
-    set(RENUT_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../tools/switch/icon/legomovie_icon.jpg")
+    set(RENUT_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../tools/switch/icon/legobatman3_icon.jpg")
     set(RENUT_ICON_ARG)
     if(EXISTS "${RENUT_ICON}")
         set(RENUT_ICON_ARG ICON "${RENUT_ICON}")
@@ -1782,7 +1782,7 @@ if(REXGLUE_PLATFORM_SWITCH)
     # 2026-12-14 (the user): version 1.0.3, the same settings as 1.0.2 on the base's ports up to 765, trained anew.
     rexglue_switch_add_nro(renut
         NAME "${RENUT_GAME_NAME}"  # port 193: set once, above
-        AUTHOR "legomovie-nx"  # legomovie-nx (2026-12-22): no personal name in a public release, as ncaa14-nx
+        AUTHOR "legobatman3-nx"  # legomovie-nx (2026-12-22): no personal name in a public release, as ncaa14-nx
         VERSION "0.1.0"
         ${RENUT_ICON_ARG})
 endif()

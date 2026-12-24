@@ -4,5 +4,4 @@
 # A line is "<address> [options] <what>". The first five carry the hand-written natives (hand.txt): their hooks.
 # legomovie-nx: empty until this game's own PC / console profiles (Beautiful Katamari's list, the base's example game, removed 2026-12-22)
 # legomovie-nx (2026-12-23): the hand-written natives' functions (hand.txt), each with a hook of its own.
-8251EDF8 deflate block decoder (hand-written native; console run 2: about half of a job thread)
-82672948 cutscene video JPEG block decoder (hand-written native; under the main thread's video decode)
+# legobatman3-nx (2026-12-24): LEGO Movie's entries removed (its addresses); LB3's are added as they are found.

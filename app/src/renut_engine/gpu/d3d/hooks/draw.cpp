@@ -68,7 +68,7 @@ namespace {
 constexpr u32 kE_OUTOFMEMORY = 0x8007000Eu;
 // D3DVIEWPORT9 {0, 0, 0xFFFF, 0xFFFF, 0.0, 1.0} in N&B's data (unk_82001744):
 // the whole surface.
-constexpr u32 kFullViewport = 0x82256C14;  // katamari-nx: 0x82001744->0x820FAEB4; legomovie-nx: 0x820FAEB4->0x82256C14
+constexpr u32 kFullViewport = 0x8228A264;  // katamari-nx: 0x82001744->0x820FAEB4; legomovie-nx: 0x820FAEB4->0x82256C14; legobatman3-nx: 0x82256C14->0x8228A264
 // D3DRS_HIZWRITEENABLE's index in the render state table.
 constexpr u32 kRenderStateHiZWriteEnable = 97;
 
@@ -735,12 +735,12 @@ void D3DDevice_SetPixelShader_hook(u32 device, u32 shader) {
 
 } // namespace
 
-BANJO_RENUT_HOOK(sub_8314D9A8, D3DDevice_DrawVertices_hook);  // D3DDevice_DrawVertices  // katamari-nx: N&B sub_821FB880, signature 0.90 (next 0.77)  // legomovie-nx: Katamari sub_824D9D08, D3DDevice_DrawVertices: NCAA sub_8246A868; signature
-BANJO_RENUT_HOOK(sub_8314DDC0, D3DDevice_DrawIndexedVertices_hook);  // D3DDevice_DrawIndexedVertices  // katamari-nx: N&B sub_8263F358, signature 0.87 (next 0.78)  // legomovie-nx: Katamari sub_824DA0F0, D3DDevice_DrawIndexedVertices: NCAA sub_82469D98; signature
-BANJO_RENUT_UNHOOKED_HOOK(sub_824DA9C0, D3DDevice_DrawIndexedTessellatedVertices_hook);  // D3DDevice_DrawIndexedTessellatedVertices  // katamari-nx: N&B sub_821FF958, signature 0.86 (next 0.65)  // legomovie-nx: Katamari sub_824DA9C0, not hooked (D3DDevice_DrawIndexedTessellatedVertices: not linked (the draws are BeginVertices 8314D4E8, DrawVertices 8314D9A8, DrawIndexedVertices 8314DDC0 only))
-BANJO_RENUT_UNHOOKED_HOOK(sub_824D9758, D3DDevice_DrawVerticesUP_hook);  // D3DDevice_DrawVerticesUP  // katamari-nx: N&B sub_821FD698, D3DDevice_DrawVerticesUP: BeginVertices-style reserve, reads VerticesRingEnd +13428 (N&B +13444) and the flags +10940; sig 0.69/0.55  // legomovie-nx: Katamari sub_824D9758, not hooked (D3DDevice_DrawVerticesUP: not linked (BeginVertices' one caller is Swap's helper 8313AA38))
+BANJO_RENUT_HOOK(sub_83301198, D3DDevice_DrawVertices_hook);  // D3DDevice_DrawVertices  // katamari-nx: N&B sub_821FB880, signature 0.90 (next 0.77)  // legobatman3-nx: Katamari sub_824D9D08, D3DDevice_DrawVertices: NCAA sub_8246A868; signature
+BANJO_RENUT_HOOK(sub_833015B0, D3DDevice_DrawIndexedVertices_hook);  // D3DDevice_DrawIndexedVertices  // katamari-nx: N&B sub_8263F358, signature 0.87 (next 0.78)  // legobatman3-nx: Katamari sub_824DA0F0, D3DDevice_DrawIndexedVertices: NCAA sub_82469D98; signature
+BANJO_RENUT_UNHOOKED_HOOK(sub_824DA9C0, D3DDevice_DrawIndexedTessellatedVertices_hook);  // D3DDevice_DrawIndexedTessellatedVertices  // katamari-nx: N&B sub_821FF958, signature 0.86 (next 0.65)  // legobatman3-nx: Katamari sub_824DA9C0, not hooked (D3DDevice_DrawIndexedTessellatedVertices: not linked (the functions that open a draw with the state flush `li r5,16384` / `li r5,17408` are BeginVertices 83300CD8, DrawVertices 83301198, DrawIndexedVertices 833015B0 and Resolve's internal helper 832F8878 only))
+BANJO_RENUT_UNHOOKED_HOOK(sub_824D9758, D3DDevice_DrawVerticesUP_hook);  // D3DDevice_DrawVerticesUP  // katamari-nx: N&B sub_821FD698, D3DDevice_DrawVerticesUP: BeginVertices-style reserve, reads VerticesRingEnd +13428 (N&B +13444) and the flags +10940; sig 0.69/0.55  // legobatman3-nx: Katamari sub_824D9758, not hooked (D3DDevice_DrawVerticesUP: not linked (BeginVertices 83300CD8's one caller is Swap's helper 832EE228))
 BANJO_RENUT_UNHOOKED_HOOK(sub_8263F2B8, D3DDevice_DrawIndexedVerticesUP_hook);  // D3DDevice_DrawIndexedVerticesUP  // katamari-nx: not hooked (D3DDevice_DrawIndexedVerticesUP: no counterpart found (sig 0.32))
-BANJO_RENUT_HOOK(sub_8314D4E8, D3DDevice_BeginVertices_hook);  // D3DDevice_BeginVertices  // katamari-nx: N&B sub_821FBD30, signature 0.87 (next 0.70)  // legomovie-nx: Katamari sub_824D92B8, D3DDevice_BeginVertices: NCAA sub_8246AD40; signature
+BANJO_RENUT_HOOK(sub_83300CD8, D3DDevice_BeginVertices_hook);  // D3DDevice_BeginVertices  // katamari-nx: N&B sub_821FBD30, signature 0.87 (next 0.70)  // legobatman3-nx: Katamari sub_824D92B8, D3DDevice_BeginVertices: NCAA sub_8246AD40; signature
 // asura-nx: HRESULT D3DDevice_BeginIndexedVertices(D3DDevice*, D3DPRIMITIVETYPE, INT BaseVertexIndex, UINT NumVertices,
 //     UINT IndexCount, D3DFORMAT IndexDataFormat, UINT VertexStreamZeroStride, void **ppIndexData, void **ppVertexData):
 // r3-r10 and the ninth argument at sp+84. The vertices and the indices go to the device's scratch (indices after the
@@ -813,24 +813,24 @@ BANJO_RENUT_UNHOOKED_HOOK_RAW(sub_BeginIndexedVertices) {
     FlushDeferredVertices(device);
   ctx.r3.u64 = 0;
 }
-BANJO_RENUT_HOOK(sub_83143C08, D3DDevice_ClearF_hook);  // D3DDevice_ClearF  // katamari-nx: N&B sub_8224F110, D3DDevice_ClearF: sig 0.71/0.40; reads the targets +12432.. and tiling surfaces +12720.. as N&B +12448 / +12736  // legomovie-nx: Katamari sub_824F3248, D3DDevice_ClearF: Clear 83143D40 calls it per rect
-BANJO_RENUT_HOOK(sub_83143D40, D3DDevice_Clear_hook);  // D3DDevice_Clear  // katamari-nx: N&B sub_8224F238, signature 0.84 (next 0.36)  // legomovie-nx: Katamari sub_824F3370, D3DDevice_Clear: NCAA sub_8247DDD8; signature
-BANJO_RENUT_HOOK(sub_83146440, D3DDevice_Resolve_hook);  // D3DDevice_Resolve  // katamari-nx: N&B sub_821FC7A0, signature 0.78 (next 0.33)  // legomovie-nx: Katamari sub_824F12B8, D3DDevice_Resolve: the full form (dev, flags, rect, dest texture r6, dest point r7, level r8, slice r9, clear colour r10, ClearZ f1, stencil sp+92, parameters sp+100), a wrapper that inserts two zeros (r6, r7) and calls the internal resolve 831452E8, whose only caller it is (rehatched-nx's split); Present's and EndTiling's call
+BANJO_RENUT_HOOK(sub_832F73F8, D3DDevice_ClearF_hook);  // D3DDevice_ClearF  // katamari-nx: N&B sub_8224F110, D3DDevice_ClearF: sig 0.71/0.40; reads the targets +12432.. and tiling surfaces +12720.. as N&B +12448 / +12736  // legobatman3-nx: Katamari sub_824F3248, D3DDevice_ClearF: Clear 832F7530 calls it per rect (twice), BeginTiling 832F7880 once; reads the targets +12816..+12832 and +13104..+13120
+BANJO_RENUT_HOOK(sub_832F7530, D3DDevice_Clear_hook);  // D3DDevice_Clear  // katamari-nx: N&B sub_8224F238, signature 0.84 (next 0.36)  // legobatman3-nx: Katamari sub_824F3370, D3DDevice_Clear: NCAA sub_8247DDD8; signature
+BANJO_RENUT_HOOK(sub_832F9C30, D3DDevice_Resolve_hook);  // D3DDevice_Resolve  // katamari-nx: N&B sub_821FC7A0, signature 0.78 (next 0.33)  // legobatman3-nx: Katamari sub_824F12B8, D3DDevice_Resolve: the full form (dev, flags, rect, dest texture r6, dest point r7, level r8, slice r9, clear colour r10, ClearZ f1, stencil sp+92, parameters sp+100), a wrapper that inserts two zeros (li r6,0; li r7,0) and calls the internal resolve 832F8AD8, whose only caller it is; Present's and EndTiling's (twice) call
 BANJO_RENUT_UNHOOKED_HOOK_SHARED(sub_82246798, D3DDevice_BeginTiling_hook);  // D3DDevice_BeginTiling: N&B's update form, see below
 BANJO_RENUT_UNHOOKED_HOOK(sub_821E17C0, D3DDevice_EndTiling_hook);  // D3DDevice_EndTiling: N&B's update form, see below
 // katamari-nx (2026-10-30): XDK 2.0.5632's BeginTiling (sub_824EFBC8: it stores the count at TileCount +0x31C4 and
 // the targets at TilingSurfaces +0x31B0, where the zones put N&B's fields; the game calls it at 0x8271E62C) and
 // EndTiling (sub_824F0150: sig 0.66/0.36, resolves through Resolve sub_824F12B8; called at 0x8272F2E0..0x8272F384),
 // with their full arguments read from the registers (the float argument takes r8's place: ClearStencil is r9).
-BANJO_RENUT_HOOK_RAW(sub_83144090) {  // legomovie-nx: Katamari sub_824EFBC8, D3DDevice_BeginTiling (raw): stores TileCount +13124 and Flags +13564 (NCAA's offsets); the game's 8259F868 calls it
+BANJO_RENUT_HOOK_RAW(sub_832F7880) {  // legobatman3-nx: Katamari sub_824EFBC8, D3DDevice_BeginTiling (raw): stores TileCount +13124 and Flags +13564 (NCAA's offsets); the game's 8266A558 tail-branches to it
   BeginTilingImpl(ctx.r3.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r4.u32, float(ctx.f1.f64), ctx.r9.u32);
 }
-BANJO_RENUT_HOOK_RAW(sub_83144400) {  // legomovie-nx: Katamari sub_824F0150, D3DDevice_EndTiling (raw): reads TileCount +13124 and Flags +13564, Resolve 83146440 twice; the game's 8259F888 calls it
+BANJO_RENUT_HOOK_RAW(sub_832F7BF0) {  // legobatman3-nx: Katamari sub_824F0150, D3DDevice_EndTiling (raw): reads TileCount +13124 and Flags +13564, Resolve 832F9C30 twice; the game's 8266A578 calls it
   ctx.r3.u64 = EndTilingImpl(ctx.r3.u32, true, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, float(ctx.f1.f64),
                              ctx.r9.u32, ctx.r10.u32);
 }
-BANJO_RENUT_HOOK(sub_8314C830, D3DDevice_BeginExport_hook);  // D3DDevice_BeginExport  // katamari-nx: not hooked (D3DDevice_BeginExport: XDK 2.0.5632 has no memexport functions (as feedingfrenzy2-nx found for 6534))  // legomovie-nx: N&B sub_82237FE8, D3DDevice_BeginExport: (dev, index r4, resource r5, flags r6): the stream address into +(index + 2598) * 4, the export count +13904 / +13908 (NCAA's 0x3650 / 0x3654), DoBeginExportNanVertex 8314C3B0 (switch 0x8375FAE4) and the 512-pixel draw 8314C258 (switch 0x8375FAE0)
-BANJO_RENUT_HOOK(sub_8314C738, D3DDevice_EndExport_hook);  // D3DDevice_EndExport  // katamari-nx: not hooked (D3DDevice_EndExport: as above)  // legomovie-nx: N&B sub_82237D80, D3DDevice_EndExport: (dev, index r4, resource r5, flags r6): stores +13904 / +13908 / +13912, the 512-pixel draw 8314C258
-BANJO_RENUT_HOOK(sub_8313BCE8, D3DDevice_Present_hook);  // D3DDevice_Present  // katamari-nx: N&B sub_826352B8, D3DDevice_Present: SynchronizeToPresentationInterval sub_824E89E8, Resolve sub_824F12B8, KickOff sub_824E0298, then Swap sub_824E8E90; sig 0.43/0.26  // legomovie-nx: Katamari sub_824E9428, D3DDevice_Present: a function here (NCAA inlined it): SetRenderTarget, SynchronizeToPresentationInterval 8313B0C0, Resolve 83146440, SetViewportF 831423A8, SetScissorRect, Swap 8313B580; the game's 830580F8 calls it
-BANJO_RENUT_HOOK(sub_8313EA20, D3DDevice_SetVertexShader_hook);  // D3DDevice_SetVertexShader  // katamari-nx: N&B sub_821F90D8, signature 0.87 (next 0.75)  // legomovie-nx: Katamari sub_824D4930, D3DDevice_SetVertexShader: NCAA sub_8246F100; signature
-BANJO_RENUT_HOOK(sub_8313E818, D3DDevice_SetPixelShader_hook);  // D3DDevice_SetPixelShader  // katamari-nx: N&B sub_821F58A8, signature 0.85 (next 0.73)  // legomovie-nx: Katamari sub_824D4630, D3DDevice_SetPixelShader: NCAA sub_8246F2D0; signature
+BANJO_RENUT_HOOK(sub_83300020, D3DDevice_BeginExport_hook);  // D3DDevice_BeginExport  // katamari-nx: not hooked (D3DDevice_BeginExport: XDK 2.0.5632 has no memexport functions (as feedingfrenzy2-nx found for 6534))  // legobatman3-nx: N&B sub_82237FE8, D3DDevice_BeginExport: (dev, index r4, resource r5, flags r6): the stream address into +(index + 2598) * 4, the export count +13904 / +13908 (NCAA's 0x3650 / 0x3654), DoBeginExportNanVertex 832FFBA0 (switch 0x83B05A34) and the 512-pixel draw 832FFA48 (switch 0x83B05A30)
+BANJO_RENUT_HOOK(sub_832FFF28, D3DDevice_EndExport_hook);  // D3DDevice_EndExport  // katamari-nx: not hooked (D3DDevice_EndExport: as above)  // legobatman3-nx: N&B sub_82237D80, D3DDevice_EndExport: (dev, index r4, resource r5, flags r6): stores +13904 / +13908 / +13912, the 512-pixel draw 832FFA48
+BANJO_RENUT_HOOK(sub_832EF4D8, D3DDevice_Present_hook);  // D3DDevice_Present  // katamari-nx: N&B sub_826352B8, D3DDevice_Present: SynchronizeToPresentationInterval sub_824E89E8, Resolve sub_824F12B8, KickOff sub_824E0298, then Swap sub_824E8E90; sig 0.43/0.26  // legobatman3-nx: Katamari sub_824E9428, D3DDevice_Present: a function here (NCAA inlined it): SetRenderTarget, SynchronizeToPresentationInterval 832EE8B0, Resolve 832F9C30, SetViewportF 832F5B98, SetScissorRect, Swap 832EED70; the game's 833542A0 calls it
+BANJO_RENUT_HOOK(sub_832F2210, D3DDevice_SetVertexShader_hook);  // D3DDevice_SetVertexShader  // katamari-nx: N&B sub_821F90D8, signature 0.87 (next 0.75)  // legobatman3-nx: Katamari sub_824D4930, D3DDevice_SetVertexShader: NCAA sub_8246F100; signature
+BANJO_RENUT_HOOK(sub_832F2008, D3DDevice_SetPixelShader_hook);  // D3DDevice_SetPixelShader  // katamari-nx: N&B sub_821F58A8, signature 0.85 (next 0.73)  // legobatman3-nx: Katamari sub_824D4630, D3DDevice_SetPixelShader: NCAA sub_8246F2D0; signature

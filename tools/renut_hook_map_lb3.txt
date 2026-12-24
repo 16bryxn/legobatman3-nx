@@ -1,0 +1,350 @@
+# legobatman3-nx (2026-12-24): Renut's hooks (Beautiful Katamari's addresses, XDK 2.0.5632) placed in LEGO Batman 3:
+# Beyond Gotham (XDK 2.0.21256, D3D not LTCG), line for line as tools/renut_hook_map_legomovie.txt. One line per bound
+# hook of the base: Katamari's function, LB3's address (or - to leave it unhooked), the evidence; [hook=NAME] binds
+# that handler (the later XDK's forms), [raw] keeps a raw hook raw. "signature": ncaa14-nx's bound hook for the same
+# Katamari function (NCAA Football 14, XDK 2.0.21250) has the same struct-masked instruction signature (tools/
+# xdk_sigmatch.py: field offsets kept, address building masked) as exactly one LB3 function (253 found, the same 54
+# not found as on LEGO Movie). "state": the same record of the two games' InitializeApiState tables (NCAA 0x83E46C20 /
+# 0x83E470E0, LB3 0x83834280 / 0x83834740; 101 render and 20 sampler records, every default equal). The rest were
+# read by hand in LB3's image. Every signature hit but BlockSizeOfGpuFormat (832D7468) is LEGO Movie's address +0x1B37F0.
+sub_824E0590  832FBA90  D3DDevice_InsertCallback: (dev, type r4, callback r5, context r6): KickOff 832FB768 when the ring (+48 against +56) is full, then the ring helper 832FAE18 (KeGetCurrentProcessType); the ring pointer back to +48; 21 instructions and a pad word, in its link order right after BlockUntilIdle 832FBA18
+sub_824D01C8  832EAE68  D3DDevice_AddRef: NCAA sub_824961E8; signature
+sub_824D0430  832EAF18  D3DDevice_AcquireThreadOwnership: NCAA sub_82449F50; signature
+sub_824D0470  832EAF58  D3DDevice_ReleaseThreadOwnership: NCAA sub_82490940; signature
+sub_824E6410  -         D3DDevice_GetDeviceCaps: not linked (no D3D function copies 304 bytes; of the five `li r5,304` in the image three are the game allocator 825A6688's calls, one zeroes a 304-byte game object (832C3690, memset) and one is data at 82792A68)
+sub_824E89E8  832EE8B0  D3D_SynchronizeToPresentationInterval: NCAA sub_82443548; signature
+sub_824DE218  832F55C0  D3DDevice_SetGammaRamp: the Flags form (mr r4,r5: ramp in r5), its converter 83305EF8 loops 256 halfwords; InitializePresentationParameters 833034F0 calls it first (NCAA's order); the NCAA table matched it and SetPWLGamma alike
+sub_824DE2F8  832F5690  D3DDevice_SetPWLGamma: the Flags form (ramp in r5), its converter 83305F90 loops 128 entries; InitializePresentationParameters 833034F0's second gamma call (its only caller)
+sub_824D0598  832EB330  Direct3D_CreateDevice: allocates the 0x6080-byte device (832EB168, li r3,24704), 833031D8 (the global qword into +11008), type 2 (cmpwi r29,2) sets +11068 |= 0x80 and runs the type-2 path 83303248, else the device init 83303770; Release 832EAE90 on failure; called once, by the game's 8266A1B0
+sub_824D0368  832EAE90  D3DDevice_Release: NCAA sub_82496210; signature
+sub_824ED278  83303E18  D3D_XenonGpu_Initialize: the device init 83303770's call after the command buffer and fence setup (SetRingBufferParameters 832FBAE8 and four more checked calls, +21968 / +21972 = -1), at NCAA's position (824A3038 -> 824A1DC8), right before InitializePresentationParameters 833034F0; also the type-2 path 83303248's call
+sub_824E11A0  83302B20  D3D_InitializeApiState: NCAA's loops (lwz 14000(r3), 24392(r3); 101 render records from 0x83834280, cmplwi 404; 20 sampler records from 0x83834740, cmplwi 80); called by the device init 83303770 and the type-2 path 83303248 (its only callers)
+sub_824E1408  833034F0  D3D_InitializePresentationParameters: VdQueryVideoMode, CreateTexture 832F0F00, CreateSurface 832F1020 twice, SetRenderTarget 832F5C48, SetDepthStencilSurface 832F5FD8, SetGammaRamp 832F55C0, SetPWLGamma 832F5690, VdCallGraphicsNotificationRoutines (83302E90 / 83302F08); the device init 83303770 calls it right after XenonGpu_Initialize and before InitializeApiState (NCAA's order), its only caller
+sub_824E1B50  83303318  D3D_CDevice_Uninitialize: VdShutdownEngines; D3DDevice_Release 832EAE90's call, its only caller (NCAA's Release -> Uninitialize); UnsetAll 832EB000 first
+sub_824E0298  832FB768  D3D_CDevice_KickOff: 118 callers, the device init 83303770's call after InitializeApiState (NCAA's 82457B70); calls KickOffSegment 832FB428 and BlockOnFence 832FA328
+sub_824E0110  832FB428  D3D_CDevice_KickOffSegment: NCAA sub_82455C48; signature
+sub_824E04B0  832FB9A0  D3D_CDevice_BeginRingBig: (dev, count r4): count*4 against the ring end +52, KickOff 832FB768, then 832FA688 (the segment allocator) until it fits; returns +48
+sub_8255A200  -         D3D_CDevice_BeginRingManual: no function of its own; the image's one `lwz r3,48(r3); blr` is 82DF3EC8, game code (17 calls from 11 game functions): hooking it would hijack them
+sub_824DF3F0  832FA0F8  D3D_RingBufferDeviceAllocate: NCAA sub_8246F630; signature
+sub_824E05E8  832FBAE8  D3DDevice_SetRingBufferParameters: the only VdInitializeRingBuffer caller (MmGetPhysicalAddress, VdSetSystemCommandBufferGpuIdentifierAddress, VdEnableRingBufferRPtrWriteBack); the device init 83303770 calls it first
+sub_824E8E90  832EED70  D3DDevice_Swap: the only VdSwap caller; its calls follow NCAA's Swap 8244D7F0 (VdGetSystemCommandBuffer, VdSwap, VdPersistDisplay, MmFreePhysicalMemory, BlockOnFence 832FA328, ResetAllState 832F57B8 last)
+sub_824DFC48  832FA328  D3D_CDevice_BlockOnFence: Swap's call at NCAA's position (8244DF78 82449E58 -> 832EF454); 15 calls from 8 functions, KickOff 832FB768 inside
+sub_824D0290  -         D3D_CBlocker_Check: not found (nothing between AddRef 832EAE68 and Release 832EAE90, Katamari's place: AddRef's blr at 832EAE8C)
+sub_824E03D0  832FB8A8  D3DDevice_IsFencePending: NCAA sub_82448BD0; signature
+sub_824D9D08  83301198  D3DDevice_DrawVertices: NCAA sub_8246A868; signature
+sub_824DA0F0  833015B0  D3DDevice_DrawIndexedVertices: NCAA sub_82469D98; signature
+sub_824DA9C0  -         D3DDevice_DrawIndexedTessellatedVertices: not linked (the functions that open a draw with the state flush `li r5,16384` / `li r5,17408` are BeginVertices 83300CD8, DrawVertices 83301198, DrawIndexedVertices 833015B0 and Resolve's internal helper 832F8878 only)
+sub_824D9758  -         D3DDevice_DrawVerticesUP: not linked (BeginVertices 83300CD8's one caller is Swap's helper 832EE228)
+sub_824D92B8  83300CD8  D3DDevice_BeginVertices: NCAA sub_8246AD40; signature
+sub_824F3248  832F73F8  D3DDevice_ClearF: Clear 832F7530 calls it per rect (twice), BeginTiling 832F7880 once; reads the targets +12816..+12832 and +13104..+13120
+sub_824F3370  832F7530  D3DDevice_Clear: NCAA sub_8247DDD8; signature
+sub_824F12B8  832F9C30  D3DDevice_Resolve: the full form (dev, flags, rect, dest texture r6, dest point r7, level r8, slice r9, clear colour r10, ClearZ f1, stencil sp+92, parameters sp+100), a wrapper that inserts two zeros (li r6,0; li r7,0) and calls the internal resolve 832F8AD8, whose only caller it is; Present's and EndTiling's (twice) call
+sub_824EFBC8  832F7880  D3DDevice_BeginTiling (raw): stores TileCount +13124 and Flags +13564 (NCAA's offsets); the game's 8266A558 tail-branches to it [raw]
+sub_824F0150  832F7BF0  D3DDevice_EndTiling (raw): reads TileCount +13124 and Flags +13564, Resolve 832F9C30 twice; the game's 8266A578 calls it [raw]
+sub_824E9428  832EF4D8  D3DDevice_Present: a function here (NCAA inlined it): SetRenderTarget, SynchronizeToPresentationInterval 832EE8B0, Resolve 832F9C30, SetViewportF 832F5B98, SetScissorRect, Swap 832EED70; the game's 833542A0 calls it
+sub_824D4930  832F2210  D3DDevice_SetVertexShader: NCAA sub_8246F100; signature
+sub_824D4630  832F2008  D3DDevice_SetPixelShader: NCAA sub_8246F2D0; signature
+sub_824D23F8  832F1020  D3DDevice_CreateSurface: (w, h, format, multisample, parameters r7): the 0x30 header (li r3,48; lis r4,0x6480; XMemAlloc 825C0130, the image's only 0x30-header allocation), SetSurfaceHeader 832F0C50, the HiZ owner 0x83B055BC; InitializePresentationParameters calls it twice
+sub_824DB028  83300288  D3DResource_Destroy: D3DResource_Release 83300530's only call (its only caller); reads the VdGlobalDevice slot 0x820006B8, clears the HiZ owner 0x83B055BC, BlockOnFence per resource type
+sub_824DB448  832FF5D0  D3D_UnlockResource: (resource, base r4, mips r5); the tail (b) of VertexBuffer_Unlock 832FF978, ConstantBuffer_Unlock 832FFA38 and the texture unlock 832EF728, its only three callers
+sub_824DB7B0  832FF978  D3DVertexBuffer_Unlock: NCAA sub_82498208; signature
+sub_824D0700  -         D3DSurface_UnlockRect: not linked (UnlockResource's three callers are the buffer and texture unlocks)
+sub_824DB210  833008C0  D3D_LockResource: LockSurface 832F07F0's call and the two buffer locks' (its only three callers); (resource, unused r4, type r5, level r6, base r7, mips r8, address r9, size r10, flags sp+84, cache flags sp+92) as NCAA [hook=LockResource_unused_hook]
+sub_824DB760  83300C30  D3DVertexBuffer_Lock: (buffer, offset, size, flags r6): LockResource(buffer, 0, 10, 0, +24 & ~3, 0, .., +28 & 0x03FFFFFC (a vertex fetch size), flags, 0x3000000); the game's 83344710
+sub_824DB870  83300C80  D3DIndexBuffer_Lock: (buffer, offset, size, flags r6): LockResource(buffer, 0, 12, 0, +24, 0, .., +28 whole (an index buffer size), flags | 2, 0); the game's 83344580
+sub_824D1918  832F07F0  D3D_LockSurface: the later XDK's form (texture, unused r4, slice r5, level r6, flags r7, outputs): GetSubresourceLayout 832F0308, BlockSizeOfGpuFormat 832D7468, LockResource 833008C0 (NCAA's three calls); Lock2DSurface 832F08C8 its only caller [hook=D3D_LockSurface_unused_hook]
+sub_824D19E0  832F08C8  D3D_Lock2DSurface: NCAA sub_824A0078; signature (unused r4: the wrapper 832F0ED0 passes 0) [hook=D3D_Lock2DSurface_unused_hook]
+sub_824D1A70  -         D3D_Lock3DSurface: not linked (no caller of GetSubresourceLayout locks a volume: LockResource's only callers are LockSurface and the two buffer locks)
+sub_824D2148  -         D3DLineTexture_LockRect: the wrapper shape (832F0ED0: r4 r5 = 0, b Lock2DSurface) tail-branches to the hooked Lock2DSurface: leave it (NCAA's rule)
+sub_824D25B8  -         D3DSurface_LockRect: as above, a tail branch to the hooked Lock2DSurface: leave it
+sub_824D2620  -         D3DVolume_LockBox: not linked (Lock3DSurface is not)
+sub_824DB550  832FF838  D3DResource_AddRef: NCAA sub_82498050; signature [raw]
+sub_824DB5C8  83300530  D3DResource_Release: NCAA sub_824932A8; signature [raw]
+sub_824DAF98  832FF540  D3DResource_GetType: NCAA sub_82482CE0; signature
+sub_824D2520  832F1158  D3DSurface_GetDesc: (surface, desc r4): a texture level's through Get2DSurfaceDesc 832F0108 (parent +24, level +28 >> 28), else from the header (+40 format, +36 size fields, multisample +24); Type 4 at +4; in Katamari's link order right after CreateSurface 832F1020
+sub_824D25D8  832F11F0  D3DVolume_GetDesc: NCAA sub_824A0FB0; signature
+sub_824D1258  832F0108  D3D_Get2DSurfaceDesc: NCAA sub_8249FDA8; signature
+sub_824D1358  832F0208  D3D_Get3DSurfaceDesc: NCAA sub_8249FEA8; signature
+sub_824D0E90  -         D3D_LevelLayout: a pure layout helper (NCAA's rule: the native code computes the same)
+sub_824D1458  832F0308  D3D_GetSubresourceLayout: LockSurface 832F07F0's call (NCAA's 824573C0 from its LockSurface), 6 calls from 5 functions; the format table 0x822889E0 (lis 0x8229, addi -30240; 128 bytes equal to NCAA's 0x82003170)
+sub_824D2080  832F0EC0  D3DBaseTexture_GetLevelCount: NCAA sub_824A0720; signature
+sub_824D06E8  -         D3DArrayTexture_UnlockRect: 832EF728 is UnlockResource's tail-branch shape (hooked): leave it (NCAA's rule)
+sub_824DB8B8  832FFA38  D3DConstantBuffer_Unlock: NCAA sub_82498340; signature
+sub_824D2090  -         D3DTexture_GetSurfaceLevel: not linked (no function calls GetSubresourceLayout and allocates a 0x30 header: the image's one `li r3,48` before XMemAlloc 825C0130 is CreateSurface's)
+sub_824D2160  -         D3DCubeTexture_GetCubeMapSurface: not linked (as GetSurfaceLevel)
+sub_824D2228  -         D3DVolumeTexture_GetVolumeLevel: not linked (as GetSurfaceLevel)
+sub_824DB698  832FF8B0  D3DDevice_CreateVertexBuffer: NCAA sub_82498140; signature
+sub_824DB7C0  832FF988  D3DDevice_CreateIndexBuffer: NCAA sub_82498248; signature
+sub_824D22D8  832F0F00  D3DDevice_CreateTexture: NCAA sub_824A0C90; signature
+sub_824D1B18  832F0958  D3D_SetTextureHeader: NCAA sub_824A01B8; signature
+sub_824D09C8  -         D3D_FindTextureSize: a pure layout helper (NCAA's rule)
+sub_824D0820  -         D3D_GetMaxMipLevels: a pure layout helper (NCAA's rule)
+sub_824D0650  -         D3D_GetTextureDimensions: a pure layout helper (NCAA's rule)
+sub_824D0788  832D7468  D3D_BlockSizeOfGpuFormat: NCAA sub_82473CE0; signature
+sub_824D08A8  -         D3D_AlignTextureDimensions: a pure layout helper (NCAA's rule)
+sub_824D0D38  -         D3D_GetMipTailLevelOffsetCoords: a pure layout helper (NCAA's rule)
+sub_824D6120  832F2B18  D3DDevice_CreateVertexShader: NCAA sub_82499C70; signature
+sub_824D6010  832F28F0  D3DDevice_CreatePixelShader: NCAA sub_82499A50; signature
+sub_824D4C50  832F2530  D3DDevice_CreateVertexDeclaration: NCAA sub_82441B38; signature
+sub_824D4838  832F2A20  XGRegisterVertexShader: NCAA sub_82499B78; signature
+sub_824DC2F8  832F3668  D3DDevice_SetRenderState_ZEnable: NCAA sub_8246EF78; render state 10 setter and signature
+sub_824DC368  832F36D8  D3DDevice_SetRenderState_ZFunc: NCAA sub_8246FA70; render state 11 setter and signature
+sub_824DC338  832F36A8  D3DDevice_SetRenderState_ZWriteEnable: NCAA sub_8246EDF0; render state 12 setter and signature
+sub_824DBBD8  832F2F70  D3DDevice_SetRenderState_FillMode: NCAA sub_82471FC8; render state 13 setter and signature
+sub_824DBBA8  832F2F40  D3DDevice_SetRenderState_CullMode: NCAA sub_8246EBC0; render state 14 setter and signature
+sub_824DBC40  832F2FD8  D3DDevice_SetRenderState_AlphaBlendEnable: NCAA sub_8246ED70; render state 15 setter and signature
+sub_824DBFD0  832F3368  D3DDevice_SetRenderState_SeparateAlphaBlendEnable: NCAA sub_8246FC10; render state 16 setter and signature
+sub_824DC100  832F3490  D3DDevice_SetRenderState_BlendFactor: NCAA sub_824968A8; render state 17 setter
+sub_824DBD60  832F30F8  D3DDevice_SetRenderState_SrcBlend: NCAA sub_8246EFB0; render state 18 setter and signature
+sub_824DBDF0  832F3188  D3DDevice_SetRenderState_DestBlend: NCAA sub_8246F030; render state 19 setter and signature
+sub_824DBCD0  832F3068  D3DDevice_SetRenderState_BlendOp: NCAA sub_8246FB90; render state 20 setter and signature
+sub_824DBEF0  832F3288  D3DDevice_SetRenderState_SrcBlendAlpha: NCAA sub_8246FC98; render state 21 setter and signature
+sub_824DBF60  832F32F8  D3DDevice_SetRenderState_DestBlendAlpha: NCAA sub_8246FCF8; render state 22 setter and signature
+sub_824DBE80  832F3218  D3DDevice_SetRenderState_BlendOpAlpha: NCAA sub_8246FD58; render state 23 setter and signature
+sub_824DBC08  832F2FA0  D3DDevice_SetRenderState_AlphaTestEnable: NCAA sub_8246FA48; render state 24 setter and signature
+sub_824DC068  832F3400  D3DDevice_SetRenderState_AlphaRef: NCAA sub_8246FA98; render state 25 setter
+sub_824DC0D0  832F3460  D3DDevice_SetRenderState_AlphaFunc: NCAA sub_8246FAD0; render state 26 setter and signature
+sub_824DC3A0  832F3710  D3DDevice_SetRenderState_StencilEnable: NCAA sub_82467D70; render state 27 setter and signature
+sub_824DC3E0  832F3750  D3DDevice_SetRenderState_TwoSidedStencilMode: NCAA sub_82471F48; render state 28 setter and signature
+sub_824DC448  832F37B8  D3DDevice_SetRenderState_StencilFail: NCAA sub_824678A8; render state 29 setter and signature
+sub_824DC480  832F37F0  D3DDevice_SetRenderState_StencilZFail: NCAA sub_82467910; render state 30 setter and signature
+sub_824DC4B8  832F3828  D3DDevice_SetRenderState_StencilPass: NCAA sub_824678F0; render state 31 setter and signature
+sub_824DC418  832F3788  D3DDevice_SetRenderState_StencilFunc: NCAA sub_824678D0; render state 32 setter and signature
+sub_824DC5B8  832F3928  D3DDevice_SetRenderState_StencilRef: NCAA sub_82467938; render state 33 setter and signature
+sub_824DC5D8  832F3948  D3DDevice_SetRenderState_StencilMask: NCAA sub_82467AA8; render state 34 setter and signature
+sub_824DC5F8  832F3968  D3DDevice_SetRenderState_StencilWriteMask: NCAA sub_82467AC0; render state 35 setter and signature
+sub_824DC518  832F3888  D3DDevice_SetRenderState_CCWStencilFail: NCAA sub_82472078; render state 36 setter and signature
+sub_824DC550  832F38C0  D3DDevice_SetRenderState_CCWStencilZFail: NCAA sub_82472020; render state 37 setter and signature
+sub_824DC588  832F38F8  D3DDevice_SetRenderState_CCWStencilPass: NCAA sub_824656D8; render state 38 setter and signature
+sub_824DC4E8  832F3858  D3DDevice_SetRenderState_CCWStencilFunc: NCAA sub_824656B8; render state 39 setter and signature
+sub_824DC618  832F3988  D3DDevice_SetRenderState_CCWStencilRef: NCAA sub_82472048; render state 40 setter and signature
+sub_824DC638  832F39A8  D3DDevice_SetRenderState_CCWStencilMask: NCAA sub_82472060; render state 41 setter and signature
+sub_824DC658  832F39C8  D3DDevice_SetRenderState_CCWStencilWriteMask: NCAA sub_824656F8; render state 42 setter and signature
+sub_824DC678  832F39E8  D3DDevice_SetRenderState_ClipPlaneEnable: NCAA sub_824969C8; render state 43 setter and signature
+sub_824DC9A0  832F3D18  D3DDevice_SetRenderState_PointSize: NCAA sub_82496A50; render state 44 setter
+sub_824DCA00  832F3D70  D3DDevice_SetRenderState_PointSizeMin: NCAA sub_82496AA0; render state 45 setter
+sub_824DC990  832F3D08  D3DDevice_SetRenderState_PointSpriteEnable: NCAA sub_82496A48; render state 46 setter and signature
+sub_824DCA58  832F3DC0  D3DDevice_SetRenderState_PointSizeMax: NCAA sub_82496AE8; render state 47 setter
+sub_824DC840  832F3BB8  D3DDevice_SetRenderState_MultiSampleAntiAlias: NCAA sub_82496A10; render state 48 setter and signature
+sub_824DC870  832F3BE8  D3DDevice_SetRenderState_MultiSampleMask: NCAA sub_82496A30; render state 49 setter and signature
+sub_824DE720  832F5B08  D3DDevice_SetRenderState_ScissorTestEnable: NCAA sub_82448C60; render state 50 setter and signature
+sub_824DC6D0  832F3A48  D3DDevice_SetRenderState_SlopeScaleDepthBias: NCAA sub_824657A0; render state 51 setter
+sub_824DC798  832F3B10  D3DDevice_SetRenderState_DepthBias: NCAA sub_8246FAF0; render state 52 setter
+sub_824DC890  832F3C08  D3DDevice_SetRenderState_ColorWriteEnable: NCAA sub_8246FDF8; render state 53 setter and signature
+sub_824DC8D0  832F3C48  D3DDevice_SetRenderState_ColorWriteEnable1: NCAA sub_82465710; render state 54 setter and signature
+sub_824DC910  832F3C88  D3DDevice_SetRenderState_ColorWriteEnable2: NCAA sub_82471FE8; render state 55 setter and signature
+sub_824DC950  832F3CC8  D3DDevice_SetRenderState_ColorWriteEnable3: NCAA sub_82465748; render state 56 setter and signature
+sub_824DD190  832F4490  D3DDevice_SetRenderState_TessellationMode: NCAA sub_82496FD0; render state 57 setter and signature
+sub_824DD120  832F4420  D3DDevice_SetRenderState_MinTessellationLevel: NCAA sub_82496F80; render state 58 setter and signature
+sub_824DD158  832F4458  D3DDevice_SetRenderState_MaxTessellationLevel: NCAA sub_82496FA8; render state 59 setter and signature
+sub_824DCAB0  832F3E10  D3DDevice_SetRenderState_Wrap0: NCAA sub_82496B30; render state 60 setter and signature
+sub_824DCAD0  832F3E30  D3DDevice_SetRenderState_Wrap1: NCAA sub_82496B50; render state 61 setter and signature
+sub_824DCAF8  832F3E58  D3DDevice_SetRenderState_Wrap2: NCAA sub_82496B78; render state 62 setter and signature
+sub_824DCB20  832F3E80  D3DDevice_SetRenderState_Wrap3: NCAA sub_82496BA0; render state 63 setter and signature
+sub_824DCB48  832F3EA8  D3DDevice_SetRenderState_Wrap4: NCAA sub_82496BC8; render state 64 setter and signature
+sub_824DCB70  832F3ED0  D3DDevice_SetRenderState_Wrap5: NCAA sub_82496BF0; render state 65 setter and signature
+sub_824DCB98  832F3EF8  D3DDevice_SetRenderState_Wrap6: NCAA sub_82496C18; render state 66 setter and signature
+sub_824DCBC0  832F3F20  D3DDevice_SetRenderState_Wrap7: NCAA sub_82496C40; render state 67 setter and signature
+sub_824DCBE0  832F3F40  D3DDevice_SetRenderState_Wrap8: NCAA sub_82496C60; render state 68 setter and signature
+sub_824DCC00  832F3F60  D3DDevice_SetRenderState_Wrap9: NCAA sub_82496C80; render state 69 setter and signature
+sub_824DCC28  832F3F88  D3DDevice_SetRenderState_Wrap10: NCAA sub_82496CA8; render state 70 setter and signature
+sub_824DCC50  832F3FB0  D3DDevice_SetRenderState_Wrap11: NCAA sub_82496CD0; render state 71 setter and signature
+sub_824DCC78  832F3FD8  D3DDevice_SetRenderState_Wrap12: NCAA sub_82496CF8; render state 72 setter and signature
+sub_824DCCA0  832F4000  D3DDevice_SetRenderState_Wrap13: NCAA sub_82496D20; render state 73 setter and signature
+sub_824DCCC8  832F4028  D3DDevice_SetRenderState_Wrap14: NCAA sub_82496D48; render state 74 setter and signature
+sub_824DCCF0  832F4050  D3DDevice_SetRenderState_Wrap15: NCAA sub_82496D70; render state 75 setter and signature
+sub_824DCE10  832F4170  D3DDevice_SetRenderState_ViewportEnable: NCAA sub_82496D90; render state 76 setter and signature
+sub_824DCE60  832F41C0  D3DDevice_SetRenderState_HighPrecisionBlendEnable: NCAA sub_8246F9B8; render state 77 setter and signature
+sub_824DCF10  832F4258  D3DDevice_SetRenderState_HighPrecisionBlendEnable1: NCAA sub_82496DD0; render state 78 setter and signature
+sub_824DCFC0  832F42F0  D3DDevice_SetRenderState_HighPrecisionBlendEnable2: NCAA sub_82496E60; render state 79 setter and signature
+sub_824DD070  832F4388  D3DDevice_SetRenderState_HighPrecisionBlendEnable3: NCAA sub_82496EF0; render state 80 setter and signature
+sub_824DD1C8  832F44C8  D3DDevice_SetRenderState_HalfPixelOffset: NCAA sub_82471D98; render state 81 setter and signature
+sub_824DD200  832F4500  D3DDevice_SetRenderState_PrimitiveResetEnable: NCAA sub_82496FF8; render state 82 setter and signature
+sub_824DD230  832F4530  D3DDevice_SetRenderState_PrimitiveResetIndex: NCAA sub_82497018; render state 83 setter and signature
+sub_824DD258  832F4558  D3DDevice_SetRenderState_AlphaToMaskEnable: NCAA sub_8246FDD8; render state 84 setter and signature
+sub_824DD288  832F4588  D3DDevice_SetRenderState_AlphaToMaskOffsets: NCAA sub_8246FDB8; render state 85 setter and signature
+sub_824DD2C0  832F45B0  D3DDevice_SetRenderState_GuardBand_X: NCAA sub_82497038; render state 86 setter and signature
+sub_824DD2F0  832F45E0  D3DDevice_SetRenderState_GuardBand_Y: NCAA sub_82497060; render state 87 setter and signature
+sub_824DD320  832F4610  D3DDevice_SetRenderState_DiscardBand_X: NCAA sub_82497088; render state 88 setter and signature
+sub_824DD348  832F4638  D3DDevice_SetRenderState_DiscardBand_Y: NCAA sub_824970A8; render state 89 setter and signature
+sub_824DD410  832F4700  D3DDevice_SetRenderState_HiStencilEnable: NCAA sub_824970D0; render state 90 setter and signature
+sub_824DD440  832F4730  D3DDevice_SetRenderState_HiStencilWriteEnable: NCAA sub_824970F0; render state 91 setter and signature
+sub_824DD470  832F4760  D3DDevice_SetRenderState_HiStencilFunc: NCAA sub_82497110; render state 92 setter and signature
+sub_824DD4A0  832F4790  D3DDevice_SetRenderState_HiStencilRef: NCAA sub_82497130; render state 93 setter and signature
+sub_824DD4C0  832F47B0  D3DDevice_SetRenderState_PresentInterval: NCAA sub_82497148; render state 94 setter and signature
+sub_824DD4D0  832F47C0  D3DDevice_SetRenderState_PresentImmediateThreshold: NCAA sub_8248C928; render state 95 setter and signature
+sub_824DD378  832F4668  D3DDevice_SetRenderState_HiZEnable: NCAA sub_82465780; render state 96 setter and signature
+sub_824DD3A8  832F4698  D3DDevice_SetRenderState_HiZWriteEnable: NCAA sub_82471F70; render state 97 setter and signature
+sub_824DC220  832F3590  D3DDevice_SetRenderState_LastPixel: NCAA sub_82496940; render state 98 setter and signature
+sub_824DC258  832F35C8  D3DDevice_SetRenderState_LineWidth: NCAA sub_82496968; render state 99 setter
+sub_824DC2C8  832F3638  D3DDevice_SetRenderState_Buffer2Frames: NCAA sub_824969A8; render state 100 setter and signature
+sub_824DDC30  832F4F58  D3DDevice_SetSamplerState_AddressU: NCAA sub_8246EB88; sampler state 0 setter and signature
+sub_824DDC80  832F4FA8  D3DDevice_SetSamplerState_AddressV: NCAA sub_8246E3A8; sampler state 1 setter and signature
+sub_824DDCD0  832F4FF8  D3DDevice_SetSamplerState_AddressW: NCAA sub_82472A40; sampler state 2 setter and signature
+sub_824DDBC0  832F4EE8  D3DDevice_SetSamplerState_BorderColor: NCAA sub_8246EB40; sampler state 3 setter and signature
+sub_824DD680  832F4988  D3DDevice_SetSamplerState_MagFilter: NCAA sub_8246E3E0; sampler state 4 setter and signature
+sub_824DD4F0  832F47E0  D3DDevice_SetSamplerState_MinFilter: NCAA sub_8246EA10; sampler state 5 setter and signature
+sub_824DD810  832F4B28  D3DDevice_SetSamplerState_MipFilter: NCAA sub_8246E518; sampler state 6 setter and signature
+sub_824DDA20  832F4D48  D3DDevice_SetSamplerState_MipMapLodBias: NCAA sub_8246E9B0; sampler state 7 setter
+sub_824DDAC0  832F4DE8  D3DDevice_SetSamplerState_MaxMipLevel: NCAA sub_8246E4A8; sampler state 8 setter and signature
+sub_824DD900  832F4C28  D3DDevice_SetSamplerState_MaxAnisotropy: NCAA sub_8246EAD8; sampler state 9 setter and signature
+sub_824DD778  832F4A88  D3DDevice_SetSamplerState_MagFilterZ: NCAA sub_8247AD40; sampler state 10 setter and signature
+sub_824DD5E8  832F48E0  D3DDevice_SetSamplerState_MinFilterZ: NCAA sub_82457C78; sampler state 11 setter and signature
+sub_824DD868  832F4B80  D3DDevice_SetSamplerState_SeparateZFilterEnable: NCAA sub_8247ACA8; sampler state 12 setter and signature
+sub_824DDB40  832F4E68  D3DDevice_SetSamplerState_MinMipLevel: NCAA sub_82497290; sampler state 13 setter and signature
+sub_824DDD20  832F5048  D3DDevice_SetSamplerState_TrilinearThreshold: NCAA sub_82497380; sampler state 14 setter and signature
+sub_824DD978  832F4CA0  D3DDevice_SetSamplerState_AnisotropyBias: NCAA sub_82497190; sampler state 15 setter
+sub_824DDD78  832F50A0  D3DDevice_SetSamplerState_HGradientExpBias: NCAA sub_824973D8; sampler state 16 setter and signature
+sub_824DDDD0  832F50F8  D3DDevice_SetSamplerState_VGradientExpBias: NCAA sub_82497430; sampler state 17 setter and signature
+sub_824DDE28  832F5150  D3DDevice_SetSamplerState_WhiteBorderColorW: NCAA sub_82497488; sampler state 18 setter and signature
+sub_824DDE80  832F51A8  D3DDevice_SetSamplerState_PointBorderEnable: NCAA sub_824974E0; sampler state 19 setter and signature
+sub_824D2640  832F1238  D3DDevice_SetTexture: NCAA sub_8246B538; signature
+sub_824A3D40  -         D3DDevice_SetTexture_Inline: Katamari's inlined copy in its game code; LB3's SetTexture 832F1238 is hooked
+sub_824DDFE0  832F5300  D3DDevice_SetStreamSource: NCAA sub_82469250; signature
+sub_824DE188  832F54A8  D3DDevice_SetIndices: NCAA sub_82468E48; signature
+sub_824D4B48  832F2428  D3DDevice_SetVertexDeclaration: NCAA sub_82467C80; signature
+sub_824DE730  832F5B18  D3DDevice_SetViewport: (dev, pViewport r4): x, y, w, h words to floats, min / max z, D3D_SetViewport 832F58B0; SetSurfaceInfo 832F5BB8 tail-calls it with the full viewport 0x8228A264
+sub_824DE4B8  832F58B0  D3D_SetViewport: the float form, called by SetViewport 832F5B18 and SetViewportF 832F5B98 (its only callers)
+sub_824DDEE0  832F5208  D3DDevice_SetScissorRect: NCAA sub_824711F8; signature
+sub_824DB8C8  -         D3D_SetSurfaceClip: not found
+sub_824DE868  832F5C48  D3DDevice_SetRenderTarget: NCAA sub_82440440; signature
+sub_824DEBD0  832F5FD8  D3DDevice_SetDepthStencilSurface: NCAA sub_824795D0; signature
+sub_824DE7D0  832F5BB8  D3D_SetSurfaceInfo: NCAA sub_824403B0; signature
+sub_824EFA58  832F7710  D3DDevice_SetPredication: NCAA sub_82443728; signature
+sub_824D4CD8  832F25B0  D3DDevice_SetShaderGPRAllocation: NCAA sub_8244B830; signature
+sub_824D3FE0  832F1AD8  D3D_CleanupGprAllocationSetup: NCAA sub_82498F88; signature
+sub_824E67C8  832EB608  D3DDevice_SetScreenExtentQueryMode: NCAA sub_824A50E8; signature
+sub_824D0488  832EB000  D3DDevice_UnsetAll: render targets but the auto back buffer (+15236), depth but the auto depth (+15228), SetVertexShader, SetPixelShader, SetVertexDeclaration, SetIndices, SetStreamSource x16, SetTexture x26 (NCAA's offsets); Uninitialize 83303318's first call
+sub_824DE3C0  832F57B8  D3D_ResetAllState: (dev, skip_packets r4): the packets when r4 = 0, then 832F2C58, SetScreenExtentQueryMode 832EB608, m_Pending (+0..+39) = -1; the device init 83303770, Swap 832EED70, BeginTiling and EndTiling call it (its only callers)
+sub_824E0518  832FBA18  D3DDevice_BlockUntilIdle: KickOff, a fence packet, BlockOnFence(dev, +11036, ...), then a wait on +11152; 30 instructions as Katamari's
+sub_824D4470  832F1E10  D3DDevice_SetVertexShaderConstantB: bits into the device words from 2528 (the vertex booleans), the pending bit; 24 instructions as Katamari's
+sub_824D44D0  832F1E70  D3DDevice_SetPixelShaderConstantB: the same from word 2532 (the pixel booleans, 128 bits on); 24 instructions as Katamari's
+sub_824DC330  832F36A0  D3DDevice_GetRenderState_ZEnable: NCAA sub_824451E8; render state 10 getter and signature
+sub_824DC390  832F3700  D3DDevice_GetRenderState_ZFunc: NCAA sub_82490968; render state 11 getter and signature
+sub_824DC358  832F36C8  D3DDevice_GetRenderState_ZWriteEnable: NCAA sub_824451F0; render state 12 getter and signature
+sub_824DBBF8  832F2F90  D3DDevice_GetRenderState_FillMode: NCAA sub_82445010; render state 13 getter and signature
+sub_824DBBC8  832F2F60  D3DDevice_GetRenderState_CullMode: NCAA sub_82444FE8; render state 14 getter and signature
+sub_824DBCC0  832F3058  D3DDevice_GetRenderState_AlphaBlendEnable: NCAA sub_82444F70; render state 15 getter and signature
+sub_824DC058  832F33F0  D3DDevice_GetRenderState_SeparateAlphaBlendEnable: NCAA sub_82490A28; render state 16 getter and signature
+sub_824DC1A0  832F3520  D3DDevice_GetRenderState_BlendFactor: NCAA sub_82490B60; render state 17 getter
+sub_824DBDE0  832F3178  D3DDevice_GetRenderState_SrcBlend: NCAA sub_82490A18; render state 18 getter and signature
+sub_824DBE70  832F3208  D3DDevice_GetRenderState_DestBlend: NCAA sub_82444FF8; render state 19 getter and signature
+sub_824DBD50  832F30E8  D3DDevice_GetRenderState_BlendOp: NCAA sub_82444F88; render state 20 getter and signature
+sub_824DBF50  832F32E8  D3DDevice_GetRenderState_SrcBlendAlpha: NCAA sub_82445148; render state 21 getter and signature
+sub_824DBFC0  832F3358  D3DDevice_GetRenderState_DestBlendAlpha: NCAA sub_82490AF0; render state 22 getter and signature
+sub_824DBEE0  832F3278  D3DDevice_GetRenderState_BlendOpAlpha: NCAA sub_82490B50; render state 23 getter and signature
+sub_824DBC30  832F2FC8  D3DDevice_GetRenderState_AlphaTestEnable: NCAA sub_8248F588; render state 24 getter and signature
+sub_824DC0A0  832F3438  D3DDevice_GetRenderState_AlphaRef: NCAA sub_824461B0; render state 25 getter
+sub_824DC0F0  832F3480  D3DDevice_GetRenderState_AlphaFunc: NCAA sub_8248F598; render state 26 getter and signature
+sub_824DC3D8  832F3748  D3DDevice_GetRenderState_StencilEnable: NCAA sub_8248F580; render state 27 getter and signature
+sub_824DC408  832F3778  D3DDevice_GetRenderState_TwoSidedStencilMode: NCAA sub_82445158; render state 28 getter and signature
+sub_824DC470  832F37E0  D3DDevice_GetRenderState_StencilFail: NCAA sub_824461E0; render state 29 getter and signature
+sub_824DC4A8  832F3818  D3DDevice_GetRenderState_StencilZFail: NCAA sub_82446200; render state 30 getter and signature
+sub_824DC4D8  832F3848  D3DDevice_GetRenderState_StencilPass: NCAA sub_8248F560; render state 31 getter and signature
+sub_824DC438  832F37A8  D3DDevice_GetRenderState_StencilFunc: NCAA sub_8248F570; render state 32 getter and signature
+sub_824DC5D0  832F3940  D3DDevice_GetRenderState_StencilRef: NCAA sub_824461F8; render state 33 getter and signature
+sub_824DC5F0  832F3960  D3DDevice_GetRenderState_StencilMask: NCAA sub_824461F0; render state 34 getter and signature
+sub_824DC610  832F3980  D3DDevice_GetRenderState_StencilWriteMask: NCAA sub_8248F558; render state 35 getter and signature
+sub_824DC540  832F38B0  D3DDevice_GetRenderState_CCWStencilFail: NCAA sub_82490B40; render state 36 getter and signature
+sub_824DC578  832F38E8  D3DDevice_GetRenderState_CCWStencilZFail: NCAA sub_82490B20; render state 37 getter and signature
+sub_824DC5A8  832F3918  D3DDevice_GetRenderState_CCWStencilPass: NCAA sub_82444FB8; render state 38 getter and signature
+sub_824DC508  832F3878  D3DDevice_GetRenderState_CCWStencilFunc: NCAA sub_82444FA8; render state 39 getter and signature
+sub_824DC630  832F39A0  D3DDevice_GetRenderState_CCWStencilRef: NCAA sub_82490B30; render state 40 getter and signature
+sub_824DC650  832F39C0  D3DDevice_GetRenderState_CCWStencilMask: NCAA sub_82490B38; render state 41 getter and signature
+sub_824DC670  832F39E0  D3DDevice_GetRenderState_CCWStencilWriteMask: NCAA sub_82444FC8; render state 42 getter and signature
+sub_824DC6B8  832F3A30  D3DDevice_GetRenderState_ClipPlaneEnable: NCAA sub_82444FD0; render state 43 getter and signature
+sub_824DC9F0  832F3D60  D3DDevice_GetRenderState_PointSize: NCAA sub_82490A68; render state 44 getter and signature
+sub_824DCA48  832F3DB0  D3DDevice_GetRenderState_PointSizeMin: NCAA sub_82490A58; render state 45 getter and signature
+sub_824DC998  832F3D10  D3DDevice_GetRenderState_PointSpriteEnable: NCAA sub_824450C8; render state 46 getter and signature
+sub_824DCAA0  832F3E00  D3DDevice_GetRenderState_PointSizeMax: NCAA sub_824450B8; render state 47 getter and signature
+sub_824DC860  832F3BD8  D3DDevice_GetRenderState_MultiSampleAntiAlias: NCAA sub_82490A78; render state 48 getter and signature
+sub_824DC888  832F3C00  D3DDevice_GetRenderState_MultiSampleMask: NCAA sub_824450B0; render state 49 getter and signature
+sub_824DC6C8  832F3A40  D3DDevice_GetRenderState_ScissorTestEnable: NCAA sub_82445120; render state 50 getter and signature
+sub_824DC778  832F3AF0  D3DDevice_GetRenderState_SlopeScaleDepthBias: NCAA sub_82445128; render state 51 getter
+sub_824DC830  832F3BA8  D3DDevice_GetRenderState_DepthBias: NCAA sub_82490B00; render state 52 getter and signature
+sub_824DC8C8  832F3C40  D3DDevice_GetRenderState_ColorWriteEnable: NCAA sub_824461D8; render state 53 getter and signature
+sub_824DC908  832F3C80  D3DDevice_GetRenderState_ColorWriteEnable1: NCAA sub_82490B18; render state 54 getter and signature
+sub_824DC948  832F3CC0  D3DDevice_GetRenderState_ColorWriteEnable2: NCAA sub_82444FE0; render state 55 getter and signature
+sub_824DC988  832F3D00  D3DDevice_GetRenderState_ColorWriteEnable3: NCAA sub_82490B10; render state 56 getter and signature
+sub_824DD1B8  832F44B8  D3DDevice_GetRenderState_TessellationMode: NCAA sub_82490A08; render state 57 getter and signature
+sub_824DD148  832F4448  D3DDevice_GetRenderState_MinTessellationLevel: NCAA sub_824450A0; render state 58 getter and signature
+sub_824DD180  832F4480  D3DDevice_GetRenderState_MaxTessellationLevel: NCAA sub_82490A88; render state 59 getter and signature
+sub_824DCD10  832F4070  D3DDevice_GetRenderState_Wrap0: NCAA sub_82445168; render state 60 getter and signature
+sub_824DCD20  832F4080  D3DDevice_GetRenderState_Wrap1: NCAA sub_824909E8; render state 61 getter and signature
+sub_824DCD30  832F4090  D3DDevice_GetRenderState_Wrap2: NCAA sub_824451A8; render state 62 getter and signature
+sub_824DCD40  832F40A0  D3DDevice_GetRenderState_Wrap3: NCAA sub_824909A8; render state 63 getter and signature
+sub_824DCD50  832F40B0  D3DDevice_GetRenderState_Wrap4: NCAA sub_824451B8; render state 64 getter and signature
+sub_824DCD60  832F40C0  D3DDevice_GetRenderState_Wrap5: NCAA sub_82490998; render state 65 getter and signature
+sub_824DCD70  832F40D0  D3DDevice_GetRenderState_Wrap6: NCAA sub_824451C8; render state 66 getter and signature
+sub_824DCD80  832F40E0  D3DDevice_GetRenderState_Wrap7: NCAA sub_82490988; render state 67 getter and signature
+sub_824DCD90  832F40F0  D3DDevice_GetRenderState_Wrap8: NCAA sub_824451D8; render state 68 getter and signature
+sub_824DCDA0  832F4100  D3DDevice_GetRenderState_Wrap9: NCAA sub_82490978; render state 69 getter and signature
+sub_824DCDB0  832F4110  D3DDevice_GetRenderState_Wrap10: NCAA sub_82445178; render state 70 getter and signature
+sub_824DCDC0  832F4120  D3DDevice_GetRenderState_Wrap11: NCAA sub_824909D8; render state 71 getter and signature
+sub_824DCDD0  832F4130  D3DDevice_GetRenderState_Wrap12: NCAA sub_82445188; render state 72 getter and signature
+sub_824DCDE0  832F4140  D3DDevice_GetRenderState_Wrap13: NCAA sub_824909C8; render state 73 getter and signature
+sub_824DCDF0  832F4150  D3DDevice_GetRenderState_Wrap14: NCAA sub_82445198; render state 74 getter and signature
+sub_824DCE00  832F4160  D3DDevice_GetRenderState_Wrap15: NCAA sub_824909B8; render state 75 getter and signature
+sub_824DCE50  832F41B0  D3DDevice_GetRenderState_ViewportEnable: NCAA sub_824909F8; render state 76 getter and signature
+sub_824DCF08  832F4250  D3DDevice_GetRenderState_HighPrecisionBlendEnable: NCAA sub_82490AD8; render state 77 getter and signature
+sub_824DCFB8  832F42E8  D3DDevice_GetRenderState_HighPrecisionBlendEnable1: NCAA sub_82445028; render state 78 getter and signature
+sub_824DD068  832F4380  D3DDevice_GetRenderState_HighPrecisionBlendEnable2: NCAA sub_82490AD0; render state 79 getter and signature
+sub_824DD118  832F4418  D3DDevice_GetRenderState_HighPrecisionBlendEnable3: NCAA sub_82445030; render state 80 getter and signature
+sub_824DD1F0  832F44F0  D3DDevice_GetRenderState_HalfPixelOffset: NCAA sub_8248C938; render state 81 getter and signature
+sub_824DD220  832F4520  D3DDevice_GetRenderState_PrimitiveResetEnable: NCAA sub_82490A38; render state 82 getter and signature
+sub_824DD250  832F4550  D3DDevice_GetRenderState_PrimitiveResetIndex: NCAA sub_824450D8; render state 83 getter and signature
+sub_824DD278  832F4578  D3DDevice_GetRenderState_AlphaToMaskEnable: NCAA sub_82490BD0; render state 84 getter and signature
+sub_824DD2A8  832F45A8  D3DDevice_GetRenderState_AlphaToMaskOffsets: NCAA sub_82444F80; render state 85 getter and signature
+sub_824DD2E8  832F45D8  D3DDevice_GetRenderState_GuardBand_X: NCAA sub_82490AE0; render state 86 getter and signature
+sub_824DD318  832F4608  D3DDevice_GetRenderState_GuardBand_Y: NCAA sub_82445020; render state 87 getter and signature
+sub_824DD340  832F4630  D3DDevice_GetRenderState_DiscardBand_X: NCAA sub_82445008; render state 88 getter and signature
+sub_824DD370  832F4660  D3DDevice_GetRenderState_DiscardBand_Y: NCAA sub_82490AE8; render state 89 getter and signature
+sub_824DD430  832F4720  D3DDevice_GetRenderState_HiStencilEnable: NCAA sub_82490AC0; render state 90 getter and signature
+sub_824DD460  832F4750  D3DDevice_GetRenderState_HiStencilWriteEnable: NCAA sub_82445048; render state 91 getter and signature
+sub_824DD490  832F4780  D3DDevice_GetRenderState_HiStencilFunc: NCAA sub_82445038; render state 92 getter and signature
+sub_824DD4B8  832F47A8  D3DDevice_GetRenderState_HiStencilRef: NCAA sub_82490AB8; render state 93 getter and signature
+sub_824DD4C8  832F47B8  D3DDevice_GetRenderState_PresentInterval: NCAA sub_824450D0; render state 94 getter and signature
+sub_824DD4E0  832F47D0  D3DDevice_GetRenderState_PresentImmediateThreshold: NCAA sub_82490A48; render state 95 getter and signature
+sub_824DD398  832F4688  D3DDevice_GetRenderState_HiZEnable: NCAA sub_82490AA8; render state 96 getter and signature
+sub_824DD400  832F46F0  D3DDevice_GetRenderState_HiZWriteEnable: NCAA sub_82445058; render state 97 getter and signature
+sub_824DC248  832F35B8  D3DDevice_GetRenderState_LastPixel: NCAA sub_82490A98; render state 98 getter and signature
+sub_824DC298  832F3608  D3DDevice_GetRenderState_LineWidth: NCAA sub_82445068; render state 99 getter
+sub_824DC2E8  832F3658  D3DDevice_GetRenderState_Buffer2Frames: NCAA sub_82444F98; render state 100 getter and signature
+sub_824DDC68  832F4F90  D3DDevice_GetSamplerState_AddressU: NCAA sub_82497338; sampler state 0 getter and signature
+sub_824DDCB8  832F4FE0  D3DDevice_GetSamplerState_AddressV: NCAA sub_82497350; sampler state 1 getter and signature
+sub_824DDD08  832F5030  D3DDevice_GetSamplerState_AddressW: NCAA sub_82497368; sampler state 2 getter and signature
+sub_824DDC10  832F4F30  D3DDevice_GetSamplerState_BorderColor: NCAA sub_82497310; sampler state 3 getter and signature
+sub_824DD740  832F4A50  D3DDevice_GetSamplerState_MagFilter: NCAA sub_824743D8; sampler state 4 getter and signature
+sub_824DD5B0  832F48A8  D3DDevice_GetSamplerState_MinFilter: NCAA sub_824743A0; sampler state 5 getter and signature
+sub_824DD850  832F4B68  D3DDevice_GetSamplerState_MipFilter: NCAA sub_82474388; sampler state 6 getter and signature
+sub_824DDA80  832F4DA8  D3DDevice_GetSamplerState_MipMapLodBias: NCAA sub_82497238; sampler state 7 getter
+sub_824DDB30  832F4E58  D3DDevice_GetSamplerState_MaxMipLevel: NCAA sub_82497280; sampler state 8 getter and signature
+sub_824DD968  832F4C90  D3DDevice_GetSamplerState_MaxAnisotropy: NCAA sub_82497180; sampler state 9 getter and signature
+sub_824DD800  832F4B18  D3DDevice_GetSamplerState_MagFilterZ: NCAA sub_82497160; sampler state 10 getter and signature
+sub_824DD670  832F4978  D3DDevice_GetSamplerState_MinFilterZ: NCAA sub_82497150; sampler state 11 getter and signature
+sub_824DD8F0  832F4C18  D3DDevice_GetSamplerState_SeparateZFilterEnable: NCAA sub_82497170; sampler state 12 getter and signature
+sub_824DDBB0  832F4ED8  D3DDevice_GetSamplerState_MinMipLevel: NCAA sub_82497300; sampler state 13 getter and signature
+sub_824DDD60  832F5088  D3DDevice_GetSamplerState_TrilinearThreshold: NCAA sub_824973C0; sampler state 14 getter and signature
+sub_824DD9D8  832F4D00  D3DDevice_GetSamplerState_AnisotropyBias: NCAA sub_824971F0; sampler state 15 getter
+sub_824DDDB8  832F50E0  D3DDevice_GetSamplerState_HGradientExpBias: NCAA sub_82497418; sampler state 16 getter and signature
+sub_824DDE10  832F5138  D3DDevice_GetSamplerState_VGradientExpBias: NCAA sub_82497470; sampler state 17 getter and signature
+sub_824DDE68  832F5190  D3DDevice_GetSamplerState_WhiteBorderColorW: NCAA sub_824974C8; sampler state 18 getter and signature
+sub_824DDEC8  832F51F0  D3DDevice_GetSamplerState_PointBorderEnable: NCAA sub_82497528; sampler state 19 getter and signature
+sub_823BB7C0  -         Katamari's game code (a raw hook at a Katamari game address): no counterpart
+sub_822E8660  -         Katamari's game code (a raw hook at a Katamari game address): no counterpart
+sub_82333708  -         Katamari's game code (a raw hook at a Katamari game address): no counterpart
+sub_82208C50  -         Katamari's game code (a raw hook at a Katamari game address): no counterpart
+sub_822050D0  -         Katamari's game code (a raw hook at a Katamari game address): no counterpart
+sub_821D55E8  -         Katamari's game code (a raw hook at a Katamari game address): no counterpart
+sub_823B7338  -         Katamari's game code (a raw hook at a Katamari game address): no counterpart
+sub_82A27180  -         Katamari's game code (a raw hook at a Katamari game address): no counterpart
+sub_825CA958  -         Katamari's game code (a raw hook at a Katamari game address): no counterpart
+sub_825AB958  -         Katamari's game code (a raw hook at a Katamari game address): no counterpart
+sub_82235C88  -         Katamari's game code (a raw hook at a Katamari game address): no counterpart
+# Base lines Katamari leaves unhooked (their key is N&B's address), bound here:
+sub_826375A0  832F1FD0  XGRegisterPixelShader: (shader, physical r4): NCAA sub_82499A18 (ncaa14-nx binds it); signature. Zeroes the 40-byte header, Common 7, ref 1, +20 0xFFFF0000, the physical address at +24
+sub_821FC318  832FA5A0  D3D_CDevice_AllocateInlineData: (dev, dwords r4, alignment r5): NCAA sub_8246F490's start (+11069 bit 0x20 -> 0; the command buffer +13920, else RingBufferDeviceAllocate 832FA0F8); KickOff's (dev, 4, 4) call; 12 callers
+sub_82237FE8  83300020  D3DDevice_BeginExport: (dev, index r4, resource r5, flags r6): the stream address into +(index + 2598) * 4, the export count +13904 / +13908 (NCAA's 0x3650 / 0x3654), DoBeginExportNanVertex 832FFBA0 (switch 0x83B05A34) and the 512-pixel draw 832FFA48 (switch 0x83B05A30)
+sub_82237D80  832FFF28  D3DDevice_EndExport: (dev, index r4, resource r5, flags r6): stores +13904 / +13908 / +13912, the 512-pixel draw 832FFA48
+sub_826374B0  832F1ED0  D3DDevice_SetVertexShaderConstantI: (dev, start r4, data r5, count r6): 4 bytes of each vector into the words from 2536, the pending bit; its pixel twin follows
+sub_82637500  832F1F28  D3DDevice_SetPixelShaderConstantI: the same from word 2552 (16 on)
