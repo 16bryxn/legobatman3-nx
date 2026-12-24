@@ -81,6 +81,9 @@ docs/provenance.md's.
   every later draw failed. Fixed by clamping to 0xFFFFFF (the CPU twin in draw.cpp too). Not clipping: z/w <= 0.99999
   on the skydome, and ilomilo_renut_clip_disable changed nothing (the game never sets clip_disable). tools/rdc_cover.py,
   rdc_meshcheck.py, rdc_pick_lb3.py, rdc_farclip.py, rdc_list.py found it. The same shader is in legomovie-nx.
+  Finding held for LEGO Movie: legomovie-nx v0.1.0 has the same unclamped EncodeUnorm24 (and the draw.cpp twin). Not
+  changed there on purpose (the user's call). It could go into a legomovie-nx update: any pixel left at the cleared
+  depth 1.0 when a resolve and restore run would come back at depth 0. LEGO Movie shows no known fault from it.
 - A freeze on the intro's yellow-gate shot was seen once, under RenderDoc only (game at 30 fps, static picture, audio
   on); not seen in normal runs; watched.
 
