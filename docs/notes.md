@@ -476,3 +476,11 @@ steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 
   - Every [verify] self-check 0 differences (r1 mirror 884.9 M calls, read-only folds 248.6 M, call reloads 6.9 M,
     stack forwards 0.5 M, flush-mode flow 846.6 M); log errors: only the usual two ResolvePath(update:\).
   - The guard's own save moved to out/pc_user.guard1; the user's sound1 save is back in out/pc_user.
+- Training build 2 (out/build_switch_pgo_gen.bat, app/out/switch-pgo-gen): 19:57-20:45, exit 0, peak 84.1 %; NRO
+  169,421,963 bytes (md5 7f2d26f3f8fa), ELF in builds/run4_elf. New: 124 LTO warnings "register of 'rex_ctx_reg' used
+  for multiple global register variables" (fixed_ctx.h's x27 declaration met from two files in one LTRANS piece, now
+  that copies inline across files; none in the builds without copies). tools/fixed_ctx_check.py on the ELF: 82,304
+  game functions, 0 change x27, 0 host calls without RexGuestCall: harmless.
+- emu8 (the training NRO, 400 s, scripted title): 146 copies in place, both natives ON (the JPEG one with the video),
+  the usual two errors only, pgo stream written (kept in out/emu_runs/emu8_pgo_gen2/pgo, not for the merge).
+- builds/run4_SD: the training NRO only (run 3's toml stays on the SD) and STEPS.txt.
