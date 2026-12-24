@@ -56,3 +56,30 @@ docs/provenance.md's.
   empty); to be matched to LB3's functions or dropped in the optimisation round.
 - built_ptr_scan on the clean tree: 4 candidates (0x825FC220, 0x82886138, 0x828982A8, 0x82B5CDB8, callbacks built in
   code); pointer_fixpoint from an empty overrides list running.
+- pointer_fixpoint: pass 1 41,501 gaps, 181 candidates, 177 accepted (overrides.toml [functions]); pass 2 at the
+  fixpoint; built_ptr_scan then 0 candidates (99,380 functions registered).
+
+## 2026-12-24 (morning): first boot on PC, the sky hole
+
+- Build: a fresh build folder reruns code generation and post_codegen (ninja has no log entry); building
+  `--target renut_codegen` first (tools/session_scripts/run_build_pc_codegen.bat) runs them once, then the full build
+  does not. The XenosRecomp DXC binaries are git-ignored: copied from legomovie-nx.
+- PC runs: boot, attract intro, title, menus, New Game / Load Game, save slots, story cutscenes and the first level
+  (sewers: Batman / Robin, water reflections, smashing, studs, Bat-Mite, character swap) play right; verify self-checks
+  0 differences; no unregistered functions. Recording (banjo_record_*) and the live pad (input_live_file, with a dummy
+  input_script so the scripted pad is connected) drive the runs.
+- 5 fps at the title was the laptop's display: with it off (idle past the 900 s timeout) vsync presents are throttled.
+  PC runs use `--renut_vsync=false --frame_cap=30`. Not a port bug.
+- RenderDoc 1.46 (D:\lb3bg\tools\RenderDoc_1.46_64): its Vulkan layer is not registered system-wide; run_pc_rdc.ps1
+  sets VK_ADD_IMPLICIT_LAYER_PATH / VK_LAYER_PATH / VK_INSTANCE_LAYERS for the game only and clears them before
+  qrenderdoc (else it never connects). Replay needs the game stopped (device memory). On-demand captures:
+  RDC_TRIGGER_FILE (tools/rdc_trigger.py).
+- Black notched square in the opening space cutscene: the skydome (22,032 indices, 3,959 vertices) is open by design
+  (7,344 triangles; closed would be ~7,914), cut where a foreground hull always covers it; pass 0 leaves depth at the
+  cleared 1.0 there. The depth resolve (depth_resolve.hlsli EncodeUnorm24) gave 0 for 1.0: 16777215.0 + 0.5 rounds
+  to even, 16777216, and the `<< 8` wrapped the word to 0. The game's copy and our restore then put depth 0 there and
+  every later draw failed. Fixed by clamping to 0xFFFFFF (the CPU twin in draw.cpp too). Not clipping: z/w <= 0.99999
+  on the skydome, and ilomilo_renut_clip_disable changed nothing (the game never sets clip_disable). tools/rdc_cover.py,
+  rdc_meshcheck.py, rdc_pick_lb3.py, rdc_farclip.py, rdc_list.py found it. The same shader is in legomovie-nx.
+- A freeze on the intro's yellow-gate shot was seen once, under RenderDoc only (game at 30 fps, static picture, audio
+  on); not seen in normal runs; watched.

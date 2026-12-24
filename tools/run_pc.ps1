@@ -6,11 +6,12 @@
 # swapchain, which a minimised window does not get.
 # -Game (blur-nx, 2026-11-18): another game folder (a web installer's game_root, with its .lz4b files, for example) in
 # place of Katamari's (passing --game_data_root in -Extra too would give the key twice).
+# legobatman3-nx (2026-12-24): -MaxCaptures, the captures' limit (60 before) for long driven runs (input_live_file).
 # ilomilo-nx (2026-11-25; renut-ultimate port 291): -UserData, another profile/save folder in place of out/pc_user
 # (a fresh profile: an empty folder); -License N passes --license_mask=N (an XBLA game: 1 the full game, 0 the
 # trial; the SDK's default is 0). Not given: not passed.
 param([int]$Seconds = 90, [string]$Name = "run", [int]$Every = 15, [string]$Extra = "", [switch]$Visible, [switch]$Sound,
-      [string]$Game = "", [int]$License = -1, [string]$UserData = "")
+      [string]$Game = "", [int]$License = -1, [string]$UserData = "", [int]$MaxCaptures = 60)
 $root = Split-Path -Parent $PSScriptRoot
 # legomovie-nx (2026-12-22): the game folder defaults to app/assets (the junction to the game files), not Katamari's.
 if (-not $Game) { $Game = (Join-Path $root "app\assets") -replace '\\', '/' }
@@ -23,7 +24,7 @@ Remove-Item $log -ErrorAction SilentlyContinue
 $min = if ($Visible) { "false" } else { "true" }
 $args = @("--log_file=$log", "--audio_mute=$(if ($Sound) { 'false' } else { 'true' })", "--window_start_minimized=$min", "--fullscreen=false",
           "--game_data_root=$Game", "--user_data_root=$(if ($UserData) { $UserData } else { "$root/out/pc_user" })",
-          "--nfsmw_captura_cada_s=$Every", "--nfsmw_captura_max=60", "--log_file_writer=false") +
+          "--nfsmw_captura_cada_s=$Every", "--nfsmw_captura_max=$MaxCaptures", "--log_file_writer=false") +
         @(if ($License -ge 0) { "--license_mask=$License" }) +
         @($Extra -split ' ' | Where-Object { $_ } | ForEach-Object { $_ -replace '~', ' ' })
 # legomovie-nx (2026-12-22): '~' in -Extra is a space inside one argument (--banjo_record_codec=-c:v~libx264~-crf~20).

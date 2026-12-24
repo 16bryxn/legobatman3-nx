@@ -14,6 +14,10 @@ import renderdoc as rd
 OUT = os.environ.get("RDC_OUT", ".")
 TIMES = [float(t) for t in os.environ.get("RDC_TIMES", "60").split(",") if t.strip()]
 FRAMES = int(os.environ.get("RDC_FRAMES", "1"))
+# legobatman3-nx (2026-12-24): RDC_TRIGGER_FILE: a capture each time this file appears (it is deleted), for a run driven
+# by hand (input_live_file), whose moment no time after the connection can name. RDC_MAX: captures taken at most then.
+TRIGGER_FILE = os.environ.get("RDC_TRIGGER_FILE", "")
+MAX_ON_DEMAND = int(os.environ.get("RDC_MAX", "4"))
 log = open(os.path.join(OUT, "trigger.txt"), "w")
 
 
@@ -48,8 +52,17 @@ try:
         start = time.time()
         pending = sorted(TIMES)
         taken = 0
-        while pending or taken < len(TIMES):
+        asked = 0
+        while pending or taken < len(TIMES) + asked or (TRIGGER_FILE and asked < MAX_ON_DEMAND):
             now = time.time() - start
+            if TRIGGER_FILE and asked < MAX_ON_DEMAND and os.path.exists(TRIGGER_FILE):
+                try:
+                    os.remove(TRIGGER_FILE)
+                except OSError:
+                    pass
+                say("trigger on demand at", round(now, 1), "s")
+                tc.TriggerCapture(FRAMES)
+                asked += 1
             if pending and now >= pending[0]:
                 say("trigger at", round(now, 1), "s")
                 tc.TriggerCapture(FRAMES)

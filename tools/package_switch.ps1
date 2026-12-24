@@ -1,16 +1,19 @@
-# legomovie-nx: the Switch package. Adapted 2026-12-22 from katamari-nx's tools/package_switch.ps1 (the base, as
+# legobatman3-nx (from legomovie-nx): the Switch package. Adapted 2026-12-22 from katamari-nx's tools/package_switch.ps1 (the base, as
 # ncaa14-nx carries it), cut down to what this port has: no configs/ set, no DLC, no guard NRO, no forwarder NPDM.
 #   builds/<date>_<time>_<name>/
-#     COPY_TO_SD_switch_legobatman3-nx/   legomovie-nx.nro, legomovie.toml (dist/switch/legomovie-nx: the player's options
+#     COPY_TO_SD_switch_legobatman3-nx/   legobatman3-nx.nro, legobatman3.toml (dist/switch/legobatman3-nx: the player's options
 #                                       with logs on), deko3d_shaders.bin when one was made (compiled shader code),
 #                                       game_root/ (your own game files: never in the package unless -GameRoot)
-#     legomovie-nx.elf                  the unstripped ELF of this NRO (console profiles and crash addresses map to it)
+#     legobatman3-nx.elf                  the unstripped ELF of this NRO (console profiles and crash addresses map to it)
 #     source_<commit>.tgz               the source snapshot (git archive of the commit; no game data, no generated code)
 #     README.txt, PACKAGE_NOTES.txt
 # Nothing of the game's data goes in by default: the NRO holds the recompiled code and the translated shaders.
 # -GameRoot copies an extracted disc into game_root for your own SD card only; never into git, never uploaded.
 #   powershell -File tools/package_switch.ps1 -Name first_test [-Build app\out\switch] [-Notes <file>] [-GameRoot <dir>]
-param([string]$Name = "package", [string]$Build = "app\out\switch", [string]$Notes = "", [string]$GameRoot = "")
+# legobatman3-nx (2026-12-24): -Training puts tools/switch/pgo_training_legobatman3.toml in as legobatman3.toml (logs,
+# FPS, the sampling CPU profiler on) for the PGO training NRO (app\out\switch-pgo-gen).
+param([string]$Name = "package", [string]$Build = "app\out\switch", [string]$Notes = "", [string]$GameRoot = "",
+      [switch]$Training)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $free = (Get-PSDrive D).Free / 1GB
@@ -24,11 +27,12 @@ $out = Join-Path (Split-Path -Parent $root) "builds\${stamp}_$Name"
 $sd = Join-Path $out "COPY_TO_SD_switch_legobatman3-nx"
 New-Item -ItemType Directory -Force $sd, (Join-Path $sd "game_root") | Out-Null
 Copy-Item $nro (Join-Path $sd "legobatman3-nx.nro")
-# The one toml the NRO reads (src/renut_app.h): legomovie.toml with the built-in settings (KATAMARI_BUILTIN_CONFIG, the
+# The one toml the NRO reads (src/renut_app.h): legobatman3.toml with the built-in settings (KATAMARI_BUILTIN_CONFIG, the
 # base's name), renut.toml in a build without them. Under any other name it does nothing on the console.
 $builtin = Select-String -Path (Join-Path $b "CMakeCache.txt") -Pattern "^KATAMARI_BUILTIN_CONFIG:BOOL=ON" -Quiet
 if (-not $builtin) { throw "$b was built without the built-in settings (KATAMARI_BUILTIN_CONFIG=OFF): no package toml for that" }
-Copy-Item (Join-Path $root "dist\switch\legobatman3-nx\legobatman3.toml") (Join-Path $sd "legobatman3.toml")
+$toml = if ($Training) { "tools\switch\pgo_training_legobatman3.toml" } else { "dist\switch\legobatman3-nx\legobatman3.toml" }
+Copy-Item (Join-Path $root $toml) (Join-Path $sd "legobatman3.toml")
 $cache = Join-Path $root "out\deko3d_shaders\deko3d_shaders.bin"
 if (Test-Path $cache) { Copy-Item $cache $sd }
 if ($GameRoot) {
@@ -38,7 +42,7 @@ if ($GameRoot) {
     if ($LASTEXITCODE -ge 8) { throw "robocopy of the game files failed ($LASTEXITCODE)" }
 } else {
     Set-Content -Path (Join-Path $sd "game_root\PUT_YOUR_GAME_FILES_HERE.txt") -Encoding ascii -Value `
-        "Extract your own The LEGO Movie Videogame (Xbox 360) disc here: Default.xex, GAME.HDR/.DAT, GAME0.HDR/.DAT, GAME1.HDR/.DAT and the rest (README.txt)."
+        "Extract your own LEGO Batman 3: Beyond Gotham (Xbox 360) disc here: Default.xex, GAME.DAT, GAME0.DAT, GAME1.DAT, GAME2.DAT and the rest (README.txt)."
 }
 if (Test-Path $elf) { Copy-Item $elf (Join-Path $out "legobatman3-nx.elf") }
 Copy-Item (Join-Path $root "dist\switch\README.txt") $out

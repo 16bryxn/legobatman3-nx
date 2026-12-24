@@ -27533,7 +27533,9 @@ inline uint32_t PackEdramDepthStencilWord(const HostSurface *depth_surface,
       depth24 = (((bits >> 23u) - 112u) << 20u) | ((bits >> 3u) & 0xFFFFFu);
     }
   } else {
-    depth24 = uint32_t(std::clamp(depth, 0.0f, 1.0f) * 16777215.0f + 0.5f);
+    // legobatman3-nx (2026-12-24): clamped, as depth_resolve.hlsli's EncodeUnorm24: at 1.0 the float sum rounds to
+    // 16777216 and the mask below made it 0.
+    depth24 = std::min(uint32_t(std::clamp(depth, 0.0f, 1.0f) * 16777215.0f + 0.5f), 0xFFFFFFu);
   }
   return ((depth24 & 0xFFFFFFu) << 8u) | (stencil & 0xFFu);
 }

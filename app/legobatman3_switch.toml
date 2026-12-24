@@ -1,5 +1,5 @@
-# The LEGO Movie Videogame for the Switch: your options. Every other setting is built into the NRO
-# (app/legomovie_switch_defaults.toml). Delete this file and the game writes it again at the next start.
+# LEGO Batman 3: Beyond Gotham for the Switch: your options. Every other setting is built into the NRO
+# (app/legobatman3_switch_defaults.toml). Delete this file and the game writes it again at the next start.
 
 # Frame rate cap: "Game" (the game's own presentation interval, as on the Xbox 360), "Off" (no cap) or a number of
 # frames a second (30 to 60).

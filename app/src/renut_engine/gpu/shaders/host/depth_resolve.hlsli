@@ -42,9 +42,13 @@ struct PSOutput
 #endif
 };
 
+// legobatman3-nx (2026-12-24): clamped to 0xFFFFFF. At depth 1.0, 16777215.0 + 0.5 is not a float: it rounds to even,
+// 16777216 (0x1000000), and the << 8 below wrapped the word to 0 (depth 0 for every pixel still at the cleared 1.0).
+// LB3's space cutscene cuts its skydome open where the ship covers it; the restore of those pixels at depth 0 failed
+// every later draw there and left a black notched square.
 uint EncodeUnorm24(float depth)
 {
-    return uint(saturate(depth) * 16777215.0 + 0.5);
+    return min(uint(saturate(depth) * 16777215.0 + 0.5), 0xFFFFFFu);
 }
 
 // 20e4: a 4-bit exponent (bias 15) above a 20-bit mantissa, covering [0, 2).

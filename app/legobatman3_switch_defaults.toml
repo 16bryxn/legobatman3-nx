@@ -1,6 +1,6 @@
-# The LEGO Movie Videogame for the Switch (legomovie-nx): the fixed settings, compiled into the NRO (app/CMakeLists.txt,
-# KATAMARI_BUILTIN_CONFIG, the base's name) and applied before the SD card's legomovie.toml, which holds the player's
-# options (app/legomovie_switch.toml). Made 2026-12-22 from katamari-nx's fixed settings (the base's renderer and
+# LEGO Batman 3: Beyond Gotham for the Switch (legobatman3-nx): the fixed settings, compiled into the NRO (app/CMakeLists.txt,
+# KATAMARI_BUILTIN_CONFIG, the base's name) and applied before the SD card's legobatman3.toml, which holds the player's
+# options (app/legobatman3_switch.toml). Made 2026-12-22 from katamari-nx's fixed settings (the base's renderer and
 # performance keys) without Katamari's own keys (its native functions at its addresses, fur shells, hand-written
 # functions, forwarder id, and its picture choices: 4x MSAA, 1080-line docked rendering, SMAA hooked to its shaders),
 # as ncaa14-nx did. MSAA, SMAA and the render heights are the base's defaults here. No log, no profilers, no diagnostics;

@@ -1,11 +1,11 @@
-# legomovie-nx release: the player's options (app/legomovie_switch.toml); no logs, no profilers (the NRO's built-in
+# legobatman3-nx release: the player's options (app/legobatman3_switch.toml); no logs, no profilers (the NRO's built-in
 # defaults). banjo_show_fps = true shows the frame rate in the corner. For a bug report, add log_level = "info" and
-# log_file_writer = true: the logs go to sdmc:/switch/legomovie-nx/logs/.
+# log_file_writer = true: the logs go to sdmc:/switch/legobatman3-nx/logs/.
 banjo_show_fps = false
 switch_perf_count_calls = false
 
-# The LEGO Movie Videogame for the Switch: your options. Every other setting is built into the NRO
-# (app/legomovie_switch_defaults.toml). Delete this file and the game writes it again at the next start.
+# LEGO Batman 3: Beyond Gotham for the Switch: your options. Every other setting is built into the NRO
+# (app/legobatman3_switch_defaults.toml). Delete this file and the game writes it again at the next start.
 
 # Frame rate cap: "Game" (the game's own presentation interval, as on the Xbox 360), "Off" (no cap) or a number of
 # frames a second (30 to 60).
