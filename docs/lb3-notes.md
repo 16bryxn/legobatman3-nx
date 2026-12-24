@@ -83,3 +83,25 @@ docs/provenance.md's.
   rdc_meshcheck.py, rdc_pick_lb3.py, rdc_farclip.py, rdc_list.py found it. The same shader is in legomovie-nx.
 - A freeze on the intro's yellow-gate shot was seen once, under RenderDoc only (game at 30 fps, static picture, audio
   on); not seen in normal runs; watched.
+
+## 2026-12-24 (morning): the Switch training build, run 1
+
+- Shaders (tools/switch_shaders.ps1, via tools/session_scripts/run_switch_shaders.bat): 11,814 translated, 11,814
+  compiled by uam, 0 failed; deko3d_glsl.bin 22.5 MB, SPIR-V cache 21.6 MB; memory peak 62.6 %.
+- PGO training build (build_switch_pgo_gen.bat: generate, LTO, in place, -j2): 1,349 steps, app/out/switch-pgo-gen,
+  NRO 184 MB; memory peak 72.7 % (LTO link). The Switch cross build has no generator target: no codegen rerun.
+- Ryujinx (patched Ryubing; the emulator SD's game_root a junction to the game): with logs and no profiler, boots
+  through the attract intro to the title (Press START), 2 errors (update:\, as on PC), pgo streams written every 2
+  min. With banjo_cpu_profiler = true it takes no samples and the game stalls (21 s in, or before the first frame
+  with the 1 s stall watch too): the emulator's thread context calls; legomovie-nx's console run 2 profiled with the
+  same code. The package carries legobatman3_no_profiler.toml as the fallback.
+- Prebuilt DKSH cache (tools/session_scripts/run_variant_cache.bat: --generic --shipped-only, the emulator's
+  pipeline list (613 pipelines) and log): 11,462 variants, 84 MB, 0 failed, 6 minutes; the .idx checked. Ryujinx:
+  read in 18 ms; draws that waited for a compile 73 against 317 without it (240 s runs).
+- Run 1 handover: D:\lb3bg\builds\run1_SD (switch\legobatman3-nx: the training NRO, the training toml with the
+  profiler, the DKSH cache and .idx, game_root with the game files, moved there; the old game folder path is a
+  junction to it), STEPS.txt, the fallback toml; the training ELF in builds\run1_elf. Package record:
+  builds\2026-12-24_0656_pgo_training_run1 (commit 5436ed62).
+- After the run: python tools/pgo_merge.py <the pgo folder> pgo-inplace --gen-build app/out/switch-pgo-gen/renut
+  (pgo-inplace/ does not exist yet: nothing to move aside), then build_switch_pgo_use.bat; the CPU profile named
+  with tools/switch-cpu-profile.py against builds\run1_elf.
