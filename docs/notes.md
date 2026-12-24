@@ -416,3 +416,21 @@ steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 
   samples. Render thread: FastDrawLocked 8.7%, CompleteMemExportsLocked 7.6%. Candidates for machine copies/natives
   after PGO.
 - PGO: one stream (11.5 MB), source unchanged since the training build; -fprofile-partial-training is on.
+
+## Run 3 (2026-12-23): PGO-use + LTO, no logs
+
+- The user: no profiler, the most optimised build, no test build (no emulator run).
+- pgo-inplace: the base's 567 .gcda (another game's) moved to pgo-inplace.base_other (not deleted); run2b's one stream
+  merged with --gen-build (682 .gcda; summary runs 1). Not committed: counts of the recompiled game code -- whether a
+  profile belongs in the public repo is the release's decision.
+- out/build_switch_pgo_use.bat (app/out/switch-pgo-use: use, LTO, in place, guard forms off, shaders embedded as the
+  training build): 17:14-18:03, exit 0, memory peak 75%; LTO 512 partitions. No profile mismatch. The 4 Vulkan-header
+  ODR notes as in the training build; new: 4 -Wstringop-overflow notes "destination object is likely at address zero"
+  in XMA_CONTEXT_DATA::LoadWord inlined into the XMA exports (XMAIsOutputBufferValid etc.): the profile's inlining
+  shows GCC the null context path the code always had; no code change.
+- renut.nro 128,162,955 bytes (md5 109319aea12e), the training NRO 161 MB, run 1's 121 MB. builds/run3_SD:
+  legomovie-nx.nro and legomovie.toml (app/legomovie_switch.toml + banjo_show_fps = true, switch_perf_count_calls =
+  false: no logs, profilers or stall watch). ELF in builds/run3_elf.
+- Next round (needs tests): this game's hot_functions.txt (empty since the base's was removed) for the machine copies;
+  natives for the inflate decoder sub_8251EDF8 (asset streaming worker) and the video decoder's IDCT sub_826738D8 and
+  block decoder sub_82674FE0 (main thread). run1's GPU fence waits ~0 ms/s: CPU-bound, not GPU.
