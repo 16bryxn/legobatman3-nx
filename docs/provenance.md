@@ -36,6 +36,12 @@ the base's file unchanged; this port's changes to base files are listed here as 
 | `tools/interior_ptr_scan.py` | madden17-nx `tools/interior_ptr_scan.py` (finding 5) | line endings LF; code pointers in data that land inside a registered function (this-adjust thunks): needed on a game with no vtable list |
 | `tools/renut_hook_remap_legomovie.py` | ncaa14-nx `tools/renut_hook_remap_ncaa14.py` | one source (the map below holds every placement), lines the base leaves unhooked touched only when the map names them (N&B keys), a bound line missing from the map stops it |
 | `tools/renut_device_remap_legomovie.py` | ncaa14-nx `tools/renut_device_remap_ncaa14.py` | NCAA's device offsets as they are (LEGO's layout is NCAA's: notes.md, "Renut's hooks at LEGO's addresses"); LEGO's guest data addresses in place of NCAA's; its three device.cpp entries for the own declaration dropped (the base writes them through `kDeviceOwnDeclarationBegin` now); the memexport switches, the HiZ owner and the no-large-pages word added |
+| `tools/legomovie_switch_shaders.py` | ncaa14-nx `tools/ncaa14_switch_shaders.py` (9c531d40) | the release's shader tool on this game's files: Default.xex's containers through `xex_unpack.exe` and `renut_shader_dump.py`, the archives' through `tt_dat_shaders.exe` (NCAA's AST scan dropped); `SPIRV_CROSS` / `ZSTD` for the programs (2026-12-23) |
+| `tools/package_release_legomovie.py` | ncaa14-nx `tools/package_release_ncaa14.py` (9c531d40) | this port's names, its shader tool's scripts and programs (`xex_unpack.exe`, `tt_dat_shaders.exe`) with their licences (xxHash, aes_128, libmspack), TT archive names, the base's `katamari_icon.jpg` among the refused artwork (2026-12-23) |
+| `tools/shader_tool/Make shaders.bat`, `README.txt` | ncaa14-nx `tools/shader_tool/` (9c531d40) | this game's files, names and times (2026-12-23) |
+| `docs/release/licenses/SPIRV-Cross-LICENSE.txt` | ncaa14-nx's copy of SPIRV-Cross's licence | none |
+| `tools/renut_release_shaders.py` | the base's file | ncaa14-nx 9c531d40's `--empty-table` (the release NRO's empty shader table) (2026-12-23) |
+| `tools/deko3d_shaders.py` | the base's file | `SPIRV_CROSS` names the program (ncaa14-nx's `NCAA14_SPIRV_CROSS`) (2026-12-23) |
 
 ## Written here, with what informed them
 

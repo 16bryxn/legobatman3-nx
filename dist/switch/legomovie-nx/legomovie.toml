@@ -1,17 +1,11 @@
-# legomovie-nx test package: the player's options (app/legomovie_switch.toml) with logs on, for the first console runs.
-# The rest is built into the NRO (app/legomovie_switch_defaults.toml); a key here overrides it. Delete this file and the
-# next start writes the player's short default one (logs off).
+# legomovie-nx release: the player's options (app/legomovie_switch.toml); no logs, no profilers (the NRO's built-in
+# defaults). banjo_show_fps = true shows the frame rate in the corner. For a bug report, add log_level = "info" and
+# log_file_writer = true: the logs go to sdmc:/switch/legomovie-nx/logs/.
+banjo_show_fps = false
+switch_perf_count_calls = false
 
-# Logs for a bug report: sdmc:/switch/legomovie-nx/logs/. Set log_level = "off" and log_file_writer = false to play
-# without them.
-log_level = "info"
-log_file_writer = true
-# Shaders the package did not have, written here for the next build (send this folder back with the logs).
-banjo_shader_misses = "sdmc:/switch/legomovie-nx/shader_misses"
-# A stall of the game's threads longer than this many seconds is logged with where each thread was.
-banjo_stall_watch_seconds = 1
-# The frame rate and CPU/GPU times in the corner.
-banjo_show_fps = true
+# The LEGO Movie Videogame for the Switch: your options. Every other setting is built into the NRO
+# (app/legomovie_switch_defaults.toml). Delete this file and the game writes it again at the next start.
 
 # Frame rate cap: "Game" (the game's own presentation interval, as on the Xbox 360), "Off" (no cap) or a number of
 # frames a second (30 to 60).

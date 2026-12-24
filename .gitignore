@@ -58,3 +58,8 @@ GAME*.HDR
 *.gsc
 *.ghg
 *.nxg_textures
+
+# legomovie-nx (2026-12-23): the PGO profiles of this game (counts of the recompiled game code: made by each builder
+# from their own console runs, docs/CONTINUING.md "PGO"); the base's profile of Beautiful Katamari is no longer tracked.
+pgo-inplace/
+pgo-inplace.*/
