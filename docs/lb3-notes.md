@@ -137,3 +137,13 @@ docs/provenance.md's.
   post_codegen in full (tools/session_scripts/run_post_codegen.bat).
 - Not done: the audio XThread's hottest function sub_832A1420 (4.8 % of it) is a large XAudio2-side DSP routine, not
   banjo-nx's filter; LM's deflate / JPEG natives have no hot LB3 counterpart in run 1's profile.
+- PC build (guard forms): 310 steps, exit 0, peak 75.8 %. guard1 (900 s, menus; the scripted route lost its way in
+  the slowed menus) and guard2 (1500 s, driven by hand: Load Game, slot 1, the opening cutscene, the sewers level
+  played ~16 min): 220 of 221 copies reached, 503 M calls compared; 6 differences, each a volatile register at the
+  return with memory equal: sub_826B65C8 r0 (its memset member's REX_DEAD_REC), sub_82B00C70 r4, sub_826B70E8 r4,
+  sub_8262EFC8 r4 (its member sub_826B70E8's), sub_829D1DB0 r6, sub_8258F2E0 r6. reg_liveness.json's LiveOut keeps
+  each of those registers live, so not proven dead: all 6 kept out ("# out:" lines in localized_bulk.txt; 215 copies).
+  Every [verify] self-check 0 differences; errors only the two ResolvePath(update:\). The constant writers' native
+  sits in the copies of their callers (n_82633A20, n_8267E060, n_82692700, ...), compared with them; the two state
+  flush natives are in no copy yet (their callers are not copies). Picture in both runs as before (captures).
+- post_codegen again with the 215-copy list, then training build 2 (tools/session_scripts/build_switch_pgo_gen.bat).
