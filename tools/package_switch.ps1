@@ -47,6 +47,10 @@ if ($GameRoot) {
 if (Test-Path $elf) { Copy-Item $elf (Join-Path $out "legobatman3-nx.elf") }
 Copy-Item (Join-Path $root "dist\switch\README.txt") $out
 if ($Notes) { Copy-Item $Notes (Join-Path $out "PACKAGE_NOTES.txt") }
+if ($Training) {
+    Copy-Item (Join-Path $root "tools\switch\pgo_training_steps.txt") (Join-Path $out "STEPS.txt")
+    Copy-Item (Join-Path $root "tools\switch\pgo_training_legobatman3_no_profiler.toml") (Join-Path $out "legobatman3_no_profiler.toml")
+}
 Push-Location $root
 try {
     $sha = (& git rev-parse --short=12 HEAD).Trim()

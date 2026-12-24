@@ -1,0 +1,29 @@
+LEGO Batman 3: Beyond Gotham (legobatman3-nx): PGO training build, console steps
+================================================================================
+
+This NRO counts every branch it runs (PGO training: slower than the final build, that is expected) and its
+legobatman3.toml has the logs, the frame-rate counter and the sampling CPU profiler on.
+
+1. Copy the folder COPY_TO_SD_switch_legobatman3-nx to the SD card as sdmc:/switch/legobatman3-nx/
+   (rename it: the folder on the card must be named legobatman3-nx).
+2. Put your own extracted disc in sdmc:/switch/legobatman3-nx/game_root/ : Default.xex, GAME.DAT, GAME0.DAT,
+   GAME1.DAT, GAME2.DAT and the rest of the disc's files (no .HDR files on this game).
+3. Start legobatman3-nx.nro with full memory: through a forwarder (Sphaira "Install Forwarder") or a game's
+   title takeover (hold R on a game), not from the album.
+4. Play the way a player would, as long as you like (30 minutes or more is good): boot, menus, the intro
+   cutscenes, the first level, a hub / another level if you get there, a save and a load. The counts are written
+   every 2 minutes and when you press HOME, so close it from the HOME menu when you are done (no need to exit).
+5. Bring back from the SD card:
+     sdmc:/switch/legobatman3-nx/pgo/           the profile streams (banjo_pgo_<N>.stream)
+     sdmc:/switch/legobatman3-nx/logs/          the logs, with logs/rex/banjo_profiler.log (the CPU profiler)
+     sdmc:/switch/legobatman3-nx/shader_misses/ any shaders the build lacked (if the folder exists)
+   and tell how it ran (frame rate in the corner, slow spots, anything wrong in the picture or sound).
+
+If the screen stays black (nothing ever appears) for more than 3 minutes, close it from the
+HOME menu, copy legobatman3_no_profiler.toml (next to this file) over sdmc:/switch/legobatman3-nx/legobatman3.toml
+(renaming it legobatman3.toml) and start it again: the same training build without the CPU profiler (the profile
+for PGO is still written; only the hot-code report is missing). In the emulator the profiler stalls the game; on the
+console it worked for LEGO Movie, so this is only a fallback.
+
+The ELF next to this file (legobatman3-nx.elf) maps the profiler's addresses to functions; keep it with the
+package.
