@@ -484,3 +484,21 @@ steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 
 - emu8 (the training NRO, 400 s, scripted title): 146 copies in place, both natives ON (the JPEG one with the video),
   the usual two errors only, pgo stream written (kept in out/emu_runs/emu8_pgo_gen2/pgo, not for the merge).
 - builds/run4_SD: the training NRO only (run 3's toml stays on the SD) and STEPS.txt.
+
+## Run 4 (2026-12-23 evening): the training run, and the final build
+
+- console_runs/run4 (the user: two launches, the first stuck on a loading screen, a restart resolved it; not to be
+  chased): pgo/banjo_pgo_1.stream (9.7 MB, the stuck launch) and _2 (12.3 MB); deko3d.log: 19 run-time compiles, all
+  the prebuild's waits, 0 draws waited; the SD's cache 64.4 MB.
+- pgo-inplace (run 2's profile, for the code before round 4) moved to pgo-inplace.run2; both streams merged with
+  --all --gen-build (682 .gcda, runs 2, largest arc count 3.24 G). The busiest: sub_83130B88 18.6 % (the large memcpy:
+  its copy's closure holds the 128-byte block loop sub_83135940, run 2's 15.5 %), sub_82674FE0 16.4 % (the macroblock
+  loop, the JPEG native and the IDCT copy inside it), sub_8251EDF8 1.3 %. No wait loop of the stuck launch on top.
+- The final build: out/build_switch_pgo_use.bat (app/out/switch-pgo-use: use, LTO, in place, guard forms off,
+  shaders embedded).
+- Built 2026-12-23 22:08, exit 0: 267 steps; the same 4 Vulkan-header -Wodr notes and the XMA LoadWord
+  -Wstringop-overflow notes as run 3's build; no coverage/profile warnings; 367 "rex_ctx_reg used for multiple global
+  register variables" notes (LTO, as training build 2's 124): fixed_ctx_check on the ELF: 83,402 game functions, 0
+  change x27, 0 host functions call the game without RexGuestCall.
+- builds/run5_SD/switch/legomovie-nx: legomovie-nx.nro (md5 aac5bb5e24f8, 130,747,531 bytes) and run 3's
+  legomovie.toml; STEPS.txt. ELF in builds/run5_elf/legomovie-nx_final.elf. The pgo-inplace .gcda stay uncommitted.
