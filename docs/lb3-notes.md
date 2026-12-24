@@ -108,3 +108,32 @@ docs/provenance.md's.
 - After the run: python tools/pgo_merge.py <the pgo folder> pgo-inplace --gen-build app/out/switch-pgo-gen/renut
   (pgo-inplace/ does not exist yet: nothing to move aside), then build_switch_pgo_use.bat; the CPU profile named
   with tools/switch-cpu-profile.py against builds\run1_elf.
+
+## 2026-12-24 (afternoon): console run 1, and round 2
+
+- Console run 1 (the user, D:\lb3bg\console_runs\run1; 1428 MHz CPU, 1600 MHz RAM; forwarder with three cores, process
+  cores 0x7, no system core, so no command stage): the boot at 30 then 20 fps in the opening cutscene, ~30 at the
+  title, gameplay 20 +-5, hitches entering new parts of the map; a whole level played; picture perfect. The user then
+  gave the forwarder four cores for run 2 (LEGO Movie's console runs had cores 0xF, the stage on core 3).
+- Profile (tools/switch-cpu-profile.py against builds/run1_elf; DEVKITPRO's aarch64-none-elf-nm on PATH): flat game
+  code (no guest function over 2.1 % of the main thread); main ~75 % busy, Main XThread ~70 %, renut render ~45 %,
+  the audio XThread ~25 %, ring cleaner ~16 %, uam compile ~20 %: about 2.6 cores of 3.
+- Hitches: 80 draws waited for a run-time variant compile, 17.4 s in all (217 ms each; the watchdog's hitch median
+  199 ms); the 4 stalls of 1.4-2.0 s were the render thread in Deko3DDevice::compile or the cache's read.
+  Cache 2 (tools/session_scripts/run_variant_cache2.bat): the console's pipeline list (5418 records) merged with the
+  emulator's (12 new) = 5430, --runtime-log of the console's renut log and deko3d.log and the emulator's log: 14,629
+  variants, 96 MB, 0 failed, .idx checked.
+- Render thread: renut::gpu::detail::CompleteMemExportsLocked 14.4 % of it, 93,075 of its 96,615 samples on one code
+  line, the load of CompleteLevelReadbacksLocked's texel loop (inlined) from the UNCACHED level readback buffer: the
+  game's exposure pyramid (80x45, 40x22, 20x11) read back ~260 times a second. Fixed: the level readback buffer
+  HOST_CACHED (legobatman3_readback_cached, default true), each entry's rows dropped from the caches by map(range) on
+  deko3d before they are read (banjo-nx's memexport readback had the same fix, plume_deko3d.cpp).
+- Hand natives bound (hand.txt; they were inert, hand.txt empty): Direct3D's float-constant writers sub_832F1C60
+  (vertex, +120, mask +0) and sub_832F1D38 (pixel, +376, mask +8), title update 3's form (no save, ctr); the state
+  flush writers sub_8330BAE0 (register words, frame 144) and sub_8330BE78 (constant blocks, padding, frame 176); each
+  matched instruction by instruction to the natives' descriptions.
+- Machine copies (the lists were empty): from pgo-inplace (run 1's counts) switch_hot_bulk.py --pgo --merge (twice):
+  221 bulk copies; hot_layout.py --make-list-pgo: 8442 functions; pgo_hot_edges.py: 5490 edges to 144 leaves. Then
+  post_codegen in full (tools/session_scripts/run_post_codegen.bat).
+- Not done: the audio XThread's hottest function sub_832A1420 (4.8 % of it) is a large XAudio2-side DSP routine, not
+  banjo-nx's filter; LM's deflate / JPEG natives have no hot LB3 counterpart in run 1's profile.

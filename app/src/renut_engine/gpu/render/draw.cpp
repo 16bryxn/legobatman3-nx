@@ -26073,6 +26073,20 @@ REXCVAR_DEFINE_BOOL(nier_resolve_level_readback, true, "Renut",
                     "exposure's luminance pyramid; nier-nx). false: kept on the host only (the 8x8 small readback of "
                     "ssasr_resolve_readback_small still runs)")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+// legobatman3-nx (2026-12-24, console run 1): the level and small readback buffers CPU-cached (as banjo-nx's memexport
+// readback, plume_deko3d.cpp Deko3DBuffer): uncached, the texel loop's 4-byte loads took 93,075 of the render thread's
+// 670,797 samples (LB3's exposure pyramid, 80x45 / 40x22 / 20x11, ~260 a second). Cached, each entry's rows are dropped
+// from the CPU's caches by map(readRange) before they are read; the same bytes land in guest memory.
+// legobatman3_readback_cached = false: uncached, as before.
+REXCVAR_DEFINE_BOOL(legobatman3_readback_cached, true, "Renut",
+                    "The level and small resolve readback buffers are CPU-cached (each entry's rows dropped from the "
+                    "caches before the CPU reads them). false: uncached, as before")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+plume::RenderBufferDesc ReadbackDescMaybeCached(uint64_t bytes) {
+  static const bool cached = REXCVAR_GET(legobatman3_readback_cached);
+  return cached ? plume::RenderBufferDesc::ReadbackBuffer(bytes, plume::RenderBufferFlag::HOST_CACHED)
+                : plume::RenderBufferDesc::ReadbackBuffer(bytes);
+}
 struct LevelReadback {
   u32 guest_pa, guest_bytes, offset, host_width, host_height, width, height, x, y, pitch, endian, level;
   plume::RenderFormat format;
@@ -26132,8 +26146,7 @@ bool QueueLevelReadbackLocked(VideoState &s, HostSurface *surface, HostTexture *
   plume::RenderBuffer *&buffer = g_level_readback_buffer[s.frame];
   if (!buffer)
     buffer = s.device
-                 ->createBuffer(plume::RenderBufferDesc::ReadbackBuffer(uint64_t(kLevelReadbackStride) *
-                                                                        kLevelReadbackCount))
+                 ->createBuffer(ReadbackDescMaybeCached(uint64_t(kLevelReadbackStride) * kLevelReadbackCount))
                  .release();
   if (!buffer)
     return false;
@@ -26162,13 +26175,19 @@ void CompleteLevelReadbacksLocked(uint32_t slot) {
   if (list.empty())
     return;
   plume::RenderBuffer *buffer = g_level_readback_buffer[slot];
-  const plume::RenderRange range(0, uint64_t(kLevelReadbackStride) * kLevelReadbackCount);
+  // legobatman3-nx: an empty range here (no lines dropped); each entry's own rows are dropped below, before its reads.
+  const plume::RenderRange range(0, 0);
   if (const auto *data = buffer ? static_cast<const u8 *>(buffer->map(0, &range)) : nullptr) {
     for (const LevelReadback &r : list) {
       u8 *guest = GuestPhysicalPtr<u8>(r.guest_pa);
       if (!guest)
         continue;
       const u32 texel_bytes = LevelReadbackTexelBytes(r.format);
+#if defined(PLUME_DEKO3D)
+      // deko3d's map only drops the range's lines (and returns the same pointer); Vulkan's counts its maps.
+      const plume::RenderRange rows(r.offset, uint64_t(r.offset) + uint64_t(r.host_height) * kLevelReadbackSide * texel_bytes);
+      buffer->map(0, &rows);
+#endif
       u32 first = 0, outside = 0;
       for (u32 y = 0; y < r.height; ++y) {
         const u32 hy = std::min(r.host_height - 1, (2 * y + 1) * r.host_height / (2 * r.height));

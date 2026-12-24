@@ -17,3 +17,9 @@
 # and its profile (the deflate decoder about half of a job thread's samples; the JPEG decoder under the main thread's
 # video decode, 15 % with the IDCT): the state each keeps in memory between bits, kept in registers.
 # legobatman3-nx (2026-12-24): LEGO Movie's entries removed (its addresses); LB3's are added as they are found.
+# legobatman3-nx (2026-12-24, console run 1): Direct3D's per-draw writers, the same instructions as banjo-nx's (title
+# update 3's form for the constants: no save, the count on ctr), matched by their instructions (docs/lb3-notes.md).
+832F1C60 id=821FE108   # D3D vertex shader float-constant writer (r4 + 120, dirty mask at r3 + 0); main thread 1.2 %
+832F1D38 id=821FE230   # D3D pixel shader float-constant writer (r4 + 376, dirty mask at r3 + 8)
+8330BAE0 id=821FBC70   # D3D state flush: dirty register words into type-0 packets (frame 144)
+8330BE78 id=821FC1C8   # D3D state flush: dirty float-constant blocks, padded to 16 bytes (frame 176)
