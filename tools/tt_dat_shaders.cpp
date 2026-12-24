@@ -288,20 +288,43 @@ bool ReadAll(const std::string &path, std::vector<u8> &out) {
 
 bool Archive(const std::string &game, const char *stem, const std::string &out_dir,
              std::unordered_set<uint64_t> &seen, Stats &st) {
+  // legobatman3-nx (2026-12-24): LEGO Batman 3's archives have no .HDR. The index (info version -6) is at the end of
+  // each .DAT: the DAT's first word, when its high bit is set, gives its offset as ((~word) << 8) + 0x100, and the
+  // second word its size; it starts with the version and the file count, then the same 16-byte entries as -5.
   std::vector<u8> hdr;
-  if (!ReadAll(game + "/" + stem + ".HDR", hdr) || hdr.size() < 12) {
-    std::fprintf(stderr, "%s.HDR: cannot read\n", stem);
+  size_t base = 12;  // the .HDR: a big-endian size, the version, the count, then the entries
+  const std::string dat_path = game + "/" + stem + ".DAT";
+  if (!ReadAll(game + "/" + stem + ".HDR", hdr)) {
+    FILE *d = std::fopen(dat_path.c_str(), "rb");
+    u32 head[2] = {0, 0};
+    if (!d || std::fread(head, 4, 2, d) != 2) {
+      if (d)
+        std::fclose(d);
+      std::fprintf(stderr, "%s: no .HDR and no readable .DAT\n", stem);
+      return false;
+    }
+    const uint64_t info = (head[0] & 0x80000000u) ? ((uint64_t(~head[0]) << 8) + 0x100) : uint64_t(head[0]);
+    hdr.resize(head[1]);
+    const bool ok = !_fseeki64(d, int64_t(info), SEEK_SET) && std::fread(hdr.data(), 1, hdr.size(), d) == hdr.size();
+    std::fclose(d);
+    if (!ok) {
+      std::fprintf(stderr, "%s.DAT: cannot read its index at %llu\n", stem, (unsigned long long)info);
+      return false;
+    }
+    hdr.insert(hdr.begin(), 4, 0);  // the same offsets as a .HDR from here on
+  }
+  if (hdr.size() < base) {
+    std::fprintf(stderr, "%s: index too short\n", stem);
     return false;
   }
   int32_t version;
   u32 count;
   std::memcpy(&version, &hdr[4], 4);
   std::memcpy(&count, &hdr[8], 4);
-  if (version != -5 || 12 + size_t(count) * 16 > hdr.size()) {
-    std::fprintf(stderr, "%s.HDR: info version %d, %u files: not the layout this reads\n", stem, version, count);
+  if ((version != -5 && version != -6) || base + size_t(count) * 16 > hdr.size()) {
+    std::fprintf(stderr, "%s: info version %d, %u files: not the layout this reads\n", stem, version, count);
     return false;
   }
-  const std::string dat_path = game + "/" + stem + ".DAT";
   FILE *dat = std::fopen(dat_path.c_str(), "rb");
   if (!dat) {
     std::fprintf(stderr, "%s.DAT: cannot open\n", stem);
@@ -311,7 +334,7 @@ bool Archive(const std::string &game, const char *stem, const std::string &out_d
   const size_t found_before = st.found;
   for (u32 i = 0; i < count; ++i) {
     u32 w[4];
-    std::memcpy(w, &hdr[12 + size_t(i) * 16], 16);
+    std::memcpy(w, &hdr[base + size_t(i) * 16], 16);
     const uint64_t off = uint64_t(w[0]) << 8 | (w[3] >> 24);
     const u32 stored = w[1], size = w[2], packing = w[3] & 0xFF;
     ++st.files;
@@ -349,7 +372,8 @@ bool Archive(const std::string &game, const char *stem, const std::string &out_d
         continue;
       }
     } else {
-      ++st.failed;
+      if (st.failed++ < 8)
+        std::fprintf(stderr, "%s file %u: packing %u not read\n", stem, i, packing);
       continue;
     }
     Scan(file, out_dir, seen, st);
@@ -373,7 +397,7 @@ int main(int argc, char **argv) {
   Stats st;
   bool any = false;
   for (const char *stem : {"GAME", "GAME0", "GAME1", "GAME2", "GAME3", "GAME4", "GAME5"}) {
-    const std::string probe = game + "/" + stem + ".HDR";
+    const std::string probe = game + "/" + stem + ".DAT";  // legobatman3-nx: the .DAT (LB3 has no .HDR)
     if (FILE *f = std::fopen(probe.c_str(), "rb")) {
       std::fclose(f);
       any |= Archive(game, stem, out_dir, seen, st);
