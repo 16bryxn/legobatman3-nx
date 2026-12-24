@@ -30,3 +30,9 @@ docs/provenance.md's.
   size, size, packing in the low byte and the offset's low 8 bits in the high byte); packing 0 (stored) and 3 (DFLT)
   seen. tools/tt_dat_shaders.cpp reads it (no .HDR: the index from the .DAT; version -5 or -6).
 - Shaders: the image holds 415 distinct containers (205 vertex and 397 pixel headers found).
+- Shaders in the archives (tools/tt_dat_shaders.cpp built with MSYS2 clang64 `-O2 -std=c++20 -static`): 51,662 files,
+  13,891 DFLT-packed, 0 failed; 86,032 containers (every one with the 4-byte size word, as LEGO Movie's), 11,400
+  distinct (GAME 31,272, GAME0 0, GAME1 34,452, GAME2 20,308 found); with the image's 415: 11,814 distinct in
+  D:\lb3bg\work\shader_dump (LEGO Movie: 7,637). No run capture yet.
+- Space: LEGO Movie's game files, build trees, generated code and dumps deleted at the user's request (21 GB; D: 119 GB
+  free); its repository, run 5 NRO and ELF, release, host tools kept.
