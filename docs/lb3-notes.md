@@ -36,3 +36,23 @@ docs/provenance.md's.
   D:\lb3bg\work\shader_dump (LEGO Movie: 7,637). No run capture yet.
 - Space: LEGO Movie's game files, build trees, generated code and dumps deleted at the user's request (21 GB; D: 119 GB
   free); its repository, run 5 NRO and ELF, release, host tools kept.
+
+## 2026-12-24 (night): M1 code generation and the renderer map
+
+- Code generation pass 1: 7 unresolved tail branches to 3 targets in .pdata gaps (0x82B14B00, 0x82A81EA8,
+  0x82CB9BD8), registered in app/config/renut_funcs.toml with their evidence; pass 2 clean (571 files, 46 s, memory peak
+  58 %). 99,215 functions registered against 79,081 in .pdata.
+- setjmp / longjmp found by shape (renut_config.toml): 0x83271140 (87 instructions), 0x83272DD0 (95).
+- Renut's renderer map (tools/renut_hook_map_lb3.txt, tools/renut_device_data_lb3.txt, applied by
+  tools/renut_hook_remap_lb3.py; a rerun changes nothing): 340 entries, 307 hooked (46 by XDK signature, 206 by the
+  state table and a signature, 16 by the state table, 39 by hand), 33 unhooked (as LEGO Movie). LB3's D3D core is LEGO
+  Movie's at +0x1B37F0, the device 0x6080 bytes with the same field offsets. 11 device data constants moved (each line
+  says old -> new). Imports: GuestGetCurrentThreadId sub_832DE168 (the only `lwz r11,256(r13); lwz r3,332(r11); blr`),
+  GameXMemFree sub_825C0400 (the only bl target after `lis r4,0xB180`, 26 sites). D3DQuery GetData sub_832EC378 and
+  Issue sub_832EC0C8 (the li -275 sentinel at 0x832EC200 / 0x832EC2B4).
+- Names: RENUT_GAME_NAME "LEGO Batman 3: Beyond Gotham", app/legobatman3_switch*.toml, the player's legobatman3.toml,
+  sdmc:/switch/legobatman3-nx, an original icon (tools/switch/icon/make_icon_lb3.py: a night skyline, a moon, "LB3 NX").
+- LEGO Movie's two hand natives (deflate block decoder, JPEG block) stay in banjo_hand_natives.h, inert (hand.txt is
+  empty); to be matched to LB3's functions or dropped in the optimisation round.
+- built_ptr_scan on the clean tree: 4 candidates (0x825FC220, 0x82886138, 0x828982A8, 0x82B5CDB8, callbacks built in
+  code); pointer_fixpoint from an empty overrides list running.
