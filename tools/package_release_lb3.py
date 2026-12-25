@@ -150,7 +150,8 @@ def main():
     commit_time = int(git('log', '-1', '--format=%ct', '--', '.', ':(exclude)docs', ':(exclude)README.md',
                           ':(exclude)tools/package_release_lb3.py',
                           ':(exclude)tools/session_scripts', ':(exclude)tools/shader_tool',
-                          ':(exclude)tools/lb3_switch_shaders.py', ':(exclude)dist').decode().strip())
+                          ':(exclude)tools/lb3_switch_shaders.py', ':(exclude)dist',
+                          ':(exclude)tools/legomovie_switch_shaders.py', ':(exclude)tools/package_release_legomovie.py').decode().strip())
     if os.path.getmtime(nro) < commit_time:
         problems.append('the NRO is older than the last commit of its sources (HEAD %s): build it from this commit'
                         % commit)

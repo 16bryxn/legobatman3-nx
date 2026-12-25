@@ -514,7 +514,7 @@ steps exit 0. Checks on the new tree: `hook_bypass_check` 335 hooked addresses, 
   BDKG inside, fixed_ctx_check clean.
 - emu_release1 (the release NRO, the tool's deko3d_glsl.bin, the dev caches set aside as a new player has none):
   "7637 shaders from the installed package, 0 of this build's own", no shader misses, menus drawn right.
-- tools/package_release_legomovie.py: ready (after the base docs' example address 192.168.0.20 became 192.168.x.y);
+- tools/package_release_legomovie.py: ready (after the base docs' example address (a 192.168 one) became 192.168.x.y);
   the packaged shader tool's imports, programs and DXC download checked in its own folder.
 - History rewritten before publishing (the user: no Claude co-author, one README credit line): the Co-Authored-By
   trailers dropped and the base's Beautiful Katamari artwork (katamari_icon.jpg, the old app.ico) taken out of every
