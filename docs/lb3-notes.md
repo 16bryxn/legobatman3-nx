@@ -193,3 +193,23 @@ docs/provenance.md's.
 - Final build again (07:41, 5 steps: the built-in config; 0 profile mismatches; fixed_ctx_check 0 / 0): Ryujinx 2 of
   2 to the title, errors only the two ResolvePath(update:\). builds/run3_SD: the NRO (md5 a309d8c47be9), cache 3, the
   console's toml with the CPU profiler off, STEPS.txt; the ELF in builds/run3_elf.
+
+## 2026-12-25: release 0.1.0
+
+- The user played run 3 ("this one was a success, more than lego movie") and asked for the release as legomovie-nx's.
+- The release NRO: tools/renut_release_shaders.py --empty-table, then tools/session_scripts/build_switch_release.bat
+  (app/out/switch-pgo-use: PGO use, LTO, in place, BANJO_RENUT_RELEASE_SHADERS=ON; 6 steps, the shader table and the
+  link; memory peak 84.4 %). NRO 113,653,296 bytes; fixed_ctx_check 101,196 functions, 0 change x27; the built-in
+  config has thread_semaphore_address_wait = true. ELF in builds/release_elf.
+- The player's shader tool (tools/lb3_switch_shaders.py, tools/shader_tool/): legomovie-nx's with LB3's archives
+  (GAME to GAME2 .DAT, no .HDR), Default.xex (9,818,112 bytes, SHA-1 a21d45c0...) and names. Run from the packaged
+  shader_tool on the game folder: DXC downloaded and checked, 11,814 containers (415 in Default.xex), done in 2,838 s
+  on the laptop; deko3d_glsl.bin 23.5 MB. Its version 1 package is byte-identical to the build's
+  (app/out/renut_switch/deko3d_glsl.bin, md5 d8887aa6) and its shader table equal to the build's (only the #embed
+  path differs).
+- Ryujinx with the release NRO and only that deko3d_glsl.bin (no DKSH cache, no pipeline list, no cache folder):
+  "Shader table: 11814 shaders from the installed package, 0 of this build's own", the title (Press START) at 30 fps,
+  errors only the two ResolvePath(update:\). The emulator SD's files put back after.
+- tools/package_release_lb3.py: every check passed (the upstream copyright e-mail headers listed, as legomovie-nx's).
+  The git history checked before publishing: no personal path or address, no game file; the only .gcda in it are the
+  base's (Beautiful Katamari's profile, as published upstream and in legomovie-nx).
