@@ -77,6 +77,12 @@ banjo_gpu_early_alpha = true
 banjo_cpu_guest_cas_no_barrier = false
 kernel_critsec_pcr_owner = true
 thread_signal_skip_idle = true
+# legobatman3-nx (2026-12-25, the PGO-use build in Ryujinx): a release hands its unit to a thread blocked on the
+# semaphore, as the 360's kernel does. Without it the job system's waiter (sub_825FB2A8's loop, ~890 polls a second)
+# took each released unit back before the woken worker could, so the job never ran and the load after the intro
+# hung on its loading screen: 7 of 9 runs of that build (the wait dump: every worker of the pool blocked on the job
+# semaphore, released after the wait began). With it: the title in every run.
+thread_semaphore_address_wait = true
 banjo_native_partial_resolve_inside = true
 banjo_gpu_nvk_draw_contract = true
 banjo_native_resolved_retire_idle = true

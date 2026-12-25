@@ -156,3 +156,40 @@ docs/provenance.md's.
   compile (73 with cache 1 in emu_cache1).
 - builds/run2_SD (changed files only): legobatman3-nx.nro, deko3d_shaders.bin + .idx, STEPS.txt. Run 1's toml (profiler
   on) stays on the SD.
+
+## 2026-12-25: console run 2 (training build 2, 4 cores), and the PGO-use build (run 3)
+
+- Run 2 (1428 MHz CPU, 1600 MHz RAM, handheld; ~26 min): the log has "process cores 0xF, system core 3 (game threads
+  on 0x7)" and the deko3d command stage on core 3 at priority 0x2E. From the log's 10-second lines: run 1 175 windows,
+  mean 22.1 fps (31 at 28+, 31 at 24-28, 67 at 18-24, 46 under 18); run 2 158 windows, mean 26.6 fps (61 / 68 / 27 / 2).
+  Render thread busy 29.2 -> 17.9 ms a frame on average; GPU ~26.5 ms a frame (460.8 MHz, the app's own apm setting;
+  the heaviest windows 28-35 ms).
+- Shader stalls: 27 draws waited for a compile, 6.0 s in all (80 and 17.4 s in run 1); DKSH cache 2855 hits, 610
+  compiled on the console. Run 2's pipeline list: 7320 records, 1900 new (merged 7330 with run 1's and the emulator's).
+- Profile (builds/run2_elf): renut render now waits 57 % of its samples, almost all in Run()'s wait for ring work
+  (starved: the game threads are the limit); CompleteMemExportsLocked 14.4 % -> 1.3 % (the cached readback); the hottest
+  render line is FastDrawLocked (12.3 %). Main XThread ~80 % busy (flat: no function over 2.7 %), main ~66 %
+  (sub_826DCB08 6.8 %, sub_8267E060 6.0 %: in-place copies whose symbol now holds their inlined members). renut stage
+  (core 3) 83.5 % in svcSleepThread from the record worker's nanosleep poll: real work ~12 %.
+- PGO: pgo-inplace (run 1's counts, for the old code) moved to pgo-inplace.run1; run 2's one stream merged into
+  pgo-inplace (718 .gcda). Cache 3 (tools/session_scripts/run_variant_cache3.bat): the merged list and every console
+  and emulator log.
+- The PGO-use build (app/out/switch-pgo-use, built 05:41; 0 profile mismatches; fixed_ctx_check 101,196 functions, 0
+  change x27) hung in Ryujinx on the loading screen after the attract intro (at 30 fps, the bat logo turning): 7 of 9
+  runs without a diagnostic. The training build reached the title in 3 of 3. Not the emulator's per-switch thread-name
+  warnings (same with warn logs off), not kernel_wait_fast (2 of 3 hung with it off).
+- Found with banjo_stall_watch_quiet_seconds = 20 (and banjo_stall_watch_seconds = 60, so no dump in the boot; the
+  dump works in Ryujinx): every worker of the job pool (XT@825A38B0) blocked on its job semaphores, the last release
+  of 0xf80000b0 after one worker's wait began; the waiting thread XT@825A38B0#1FA in sub_825FB2A8's loop (Sleep via
+  sub_832DAEC0), which the wait census showed polling a semaphore ~890 times a second (wait at 825FBB7C, its own
+  release at 825FBC6C). The semaphore's condition-variable path (thread_semaphore_address_wait false, the default)
+  does not hand a released unit to the thread it wakes: the poller took each unit back before the woken worker got
+  the mutex, so the job never ran. The 360's kernel gives a released unit to a blocked waiter.
+- Fix: thread_semaphore_address_wait = true in app/legobatman3_switch_defaults.toml (the address-wait semaphore,
+  grants; thread_semaphore_fast's word is then not used for semaphores). Ryujinx: 3 of 3 to the title. Rebuilt
+  (only the built-in config changed; the PGO profile unchanged).
+- LEGO Movie (held, not applied: the user, 2026-12-25 "dont touch lego movie"): legomovie-nx has the same default; its
+  run 4's launch stuck on a loading screen may be this.
+- Final build again (07:41, 5 steps: the built-in config; 0 profile mismatches; fixed_ctx_check 0 / 0): Ryujinx 2 of
+  2 to the title, errors only the two ResolvePath(update:\). builds/run3_SD: the NRO (md5 a309d8c47be9), cache 3, the
+  console's toml with the CPU profiler off, STEPS.txt; the ELF in builds/run3_elf.
