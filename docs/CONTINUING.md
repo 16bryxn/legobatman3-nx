@@ -6,7 +6,7 @@ build: PGO from two console training runs, LTO, 215 machine copies, four hand-wr
 
 ## Where it stands
 
-**Experimental, and complete enough to play through.** LEGO Batman 3: Beyond Gotham (Xbox 360, title 57520845) plays
+**Complete enough to play through.** LEGO Batman 3: Beyond Gotham (Xbox 360, title 57520845) plays
 on a real Switch (handheld, CPU 1428 MHz, memory 1600 MHz). The picture, audio and cutscenes are right. It holds 30 fps
 in most places, with dips into the mid 20s in the heaviest scenes. What is still open:
 

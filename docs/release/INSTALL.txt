@@ -56,8 +56,8 @@ CPU cores: the game's own threads run on three cores. When the launch gives the 
 forwarder whose settings allow all four cores, 0-3), the port moves its graphics command work there, which measured
 clearly faster on a console. With three cores it still runs, a little slower.
 
-Clocks: it was tested handheld at CPU 1428 MHz and memory 1600 MHz with sys-clk. A GPU clock of 768 MHz helps the
-heaviest scenes. Stock clocks work, slower.
+Clocks: it was tested handheld at CPU 1428 MHz and memory 1600 MHz with sys-clk, the GPU left at the game's own
+setting. Stock clocks work, slower.
 
 The first minutes
 -----------------

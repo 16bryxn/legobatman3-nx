@@ -3,8 +3,8 @@
 <p align=center>LEGO Batman 3: Beyond Gotham (Xbox 360) on the Nintendo Switch: a static recompilation with a Direct3D-level renderer on deko3d.</p>
 
 > [!NOTE]
-> **Experimental.** The game plays on a real Switch at 30 frames a second in most places, with dips into the mid 20s
-> in the heaviest scenes. See "Known issues" below.
+> The game plays on a real Switch at 30 frames a second in most places, with dips into the mid 20s in the heaviest
+> scenes. See "Known issues" below.
 
 The game's PowerPC code is translated ahead of time to native ARM code (ReXGlue). The SDK answers the Xbox 360's system
 calls, and Renut, a renderer on deko3d, answers its Direct3D calls. It is not an emulator. It was cloned from
@@ -28,8 +28,7 @@ generated from a game.
 
 ## Known issues
 
-- Dips into the mid 20s in busy scenes (many characters, effects, large open areas). A higher CPU clock helps, and a
-  GPU clock of 768 MHz helps the heaviest scenes.
+- Dips into the mid 20s in busy scenes (many characters, effects, large open areas). A higher CPU clock helps.
 - Brief hitches the first time an area appears (shader variants compiling).
 
 To report a bug, turn the logs on and open an issue with them ([INSTALL.txt](docs/release/INSTALL.txt), "Reporting a

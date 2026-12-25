@@ -1,7 +1,7 @@
 legobatman3-nx: LEGO Batman 3: Beyond Gotham (Xbox 360, title 57520845) on the Nintendo Switch
 ==============================================================================================
 
-Version 0.1.0 (2026-12-25): the first release. Experimental.
+Version 0.1.0 (2026-12-25): the first release.
 
 A static recompilation of the Xbox 360 game's code to native ARM code for the Switch, with a Direct3D-level renderer
 on deko3d (the Switch's own graphics API). It is not an emulator: the game's PowerPC code was translated ahead of
@@ -26,7 +26,7 @@ State
 Known issues
 ------------
 - Dips into the mid 20s in the busiest scenes (many characters, effects and large open areas): the game's own CPU
-  work runs out of time there. A higher CPU clock helps, and a GPU clock of 768 MHz helps the heaviest scenes.
+  work runs out of time there. A higher CPU clock helps.
 - Brief hitches the first time an area appears (the shader variants compiling; see above).
 To report a bug: INSTALL.txt, "Reporting a problem".
 
