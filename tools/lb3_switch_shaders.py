@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""legomovie-nx (2026-12-23, the release's shader step; ncaa14-nx's tools/ncaa14_switch_shaders.py, the same steps on
-this game's files): the player's deko3d_glsl.bin, made on their PC from their own game files. The release NRO holds no
+"""legobatman3-nx (2026-12-25, the release's shader step; legomovie-nx's tools/legomovie_switch_shaders.py, from
+ncaa14-nx's tools/ncaa14_switch_shaders.py: the same steps on this game's files): the player's deko3d_glsl.bin, made on their PC from their own game files. The release NRO holds no
 game shader and no shader table (BANJO_RENUT_RELEASE_SHADERS with tools/renut_release_shaders.py --empty-table):
 everything the renderer knows about the game's shaders comes from this file, beside the NRO (banjo_renut_deko3d.cpp
 OpenInstalled, package version 2). The console compiles each shader's variants as they are first drawn, in the
 background (the prebuild), and keeps them in its cache.
 
-    python legomovie_switch_shaders.py --game <the extracted disc's folder> [--out <folder>] [--keep-work]
+    python lb3_switch_shaders.py --game <the extracted disc's folder> [--out <folder>] [--keep-work]
         [--dxc-zip <dxc_2026_11_26.zip>]
 
 0. (the release layout, once) Microsoft's DirectX Shader Compiler, which the tool does not ship: its official release
@@ -15,15 +15,15 @@ background (the prebuild), and keeps them in its cache.
 The steps are the build's own (tools/switch_shaders.ps1), on the player's files:
   1. the shader containers: those of Default.xex's image (bin/xex_unpack.exe, from tools/phase0/xex_unpack.c, writes
      the decrypted, decompressed image; tools/renut_shader_dump.py finds the containers in it) and those of the
-     archives GAME, GAME0 and GAME1 (bin/tt_dat_shaders.exe, from tools/tt_dat_shaders.cpp: every file of every
-     archive, the .360_shaders files and the models), named <vs|ps>_<XXH3_64>.bin;
+     archives GAME, GAME0, GAME1 and GAME2 (bin/tt_dat_shaders.exe, from tools/tt_dat_shaders.cpp: no .HDR, the index
+     at the end of each .DAT; every file of every archive, the .360_shaders files and the models), named <vs|ps>_<XXH3_64>.bin;
   2. Renut's XenosRecomp: the pixel shaders' HLSL, then tools/renut_early_alpha.py and tools/pgr3_no_fallthrough.py
      over it, then the translation with DXC (the deko3d SPIR-V, and the shader table: shader_cache_deko3d.cpp);
   3. tools/deko3d_shaders.py --no-uam (SPIRV-Cross to the GLSL uam reads), tools/deko3d_glsl_opt.py (every pass);
   4. tools/deko3d_shader_package.py (the version 1 package: each shader's GLSL in a zstd frame with a dictionary);
   5. the version 2 package: the same, with the table's numbers for each shader and the build's tag (kInstalledTag).
 Writes <out>/deko3d_glsl.bin (default: an "SD_CARD" folder next to this script's folder, laid out as the card:
-SD_CARD/switch/legomovie-nx/deko3d_glsl.bin). The file is made from the game: it is the player's, never to be shared.
+SD_CARD/switch/legobatman3-nx/deko3d_glsl.bin). The file is made from the game: it is the player's, never to be shared.
 
 Where the programs are: a "bin" folder next to this script's folder (the release's shader tool: XenosRecomp.exe,
 spirv-cross.exe, zstd.exe, shader_common.h, xex_unpack.exe, tt_dat_shaders.exe; dxcompiler.dll from step 0), else the
@@ -44,8 +44,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 INSTALLED_TAG = b'renut7-bnxglsl1\0'  # banjo_renut_deko3d.cpp kInstalledTag (16 bytes)
 EXPECTED = None  # set from the run that checked the tool (main's report)
-ARCHIVES = ('GAME', 'GAME0', 'GAME1')  # .HDR and .DAT each
-XEX_SIZE, XEX_SHA1 = 8765440, 'e393245b08dc543d826e95d96578aa4e627800cc'  # the disc's Default.xex (title 57520841)
+ARCHIVES = ('GAME', 'GAME0', 'GAME1', 'GAME2')  # .DAT only (LEGO Batman 3 has no .HDR)
+XEX_SIZE, XEX_SHA1 = 9818112, 'a21d45c05f09f4a5e73b5976288e8db1b25e394b'  # the disc's Default.xex (title 57520845)
 # The DirectX Shader Compiler: not shipped with the tool. Its first run downloads Microsoft's official release (or takes
 # the zip the player downloaded by hand, next to the tool or --dxc-zip), checks it, and keeps only dxcompiler.dll (in
 # bin/, next to XenosRecomp.exe) and Microsoft's licence texts (licenses/DirectXShaderCompiler/).
@@ -88,7 +88,7 @@ def sha256(data):
 def download_dxc():
     import urllib.request
     say('    downloading %s from Microsoft\'s GitHub releases (%.0f MB)' % (DXC_ZIP, DXC_ZIP_SIZE / 1048576))
-    request = urllib.request.Request(DXC_URL, headers={'User-Agent': 'legomovie-nx-shader-tool'})
+    request = urllib.request.Request(DXC_URL, headers={'User-Agent': 'legobatman3-nx-shader-tool'})
     chunks, got, shown = [], 0, 0
     with urllib.request.urlopen(request, timeout=60) as r:
         while True:
@@ -225,18 +225,17 @@ def check_game(game):
     if os.path.getsize(xex) != XEX_SIZE or hashlib.sha1(open(xex, 'rb').read()).hexdigest() != XEX_SHA1:
         say('WARNING: this Default.xex is not the disc\'s (the port is built from that one); the shaders are made anyway')
     for a in ARCHIVES:
-        for ext in ('.HDR', '.DAT'):
-            if not find_ci(game, a + ext):
-                sys.exit('no %s%s in %s: the extracted disc has it' % (a, ext, game))
+        if not find_ci(game, a + '.DAT'):
+            sys.exit('no %s.DAT in %s: the extracted disc has it' % (a, game))
     return xex
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Makes deko3d_glsl.bin for legomovie-nx from your own game files.')
-    ap.add_argument('--game', required=True, help='the folder of the extracted disc (Default.xex, GAME*.HDR/.DAT)')
+    ap = argparse.ArgumentParser(description='Makes deko3d_glsl.bin for legobatman3-nx from your own game files.')
+    ap.add_argument('--game', required=True, help='the folder of the extracted disc (Default.xex, GAME.DAT to GAME2.DAT)')
     ap.add_argument('--out', default=os.path.join(ROOT if os.path.isdir(os.path.join(ROOT, 'bin')) else os.getcwd(),
-                                                  'SD_CARD', 'switch', 'legomovie-nx'))
-    ap.add_argument('--work', default='', help='the working folder (default: _legomovie_shader_work in --out)')
+                                                  'SD_CARD', 'switch', 'legobatman3-nx'))
+    ap.add_argument('--work', default='', help='the working folder (default: _lb3_shader_work in --out)')
     ap.add_argument('--keep-work', action='store_true')
     ap.add_argument('--dxc-zip', default='', help='Microsoft\'s %s, downloaded by hand (default: next to the tool, else '
                                                   'downloaded)' % DXC_ZIP)
@@ -248,8 +247,8 @@ def main():
     game = os.path.abspath(a.game)
     out = os.path.abspath(a.out)
     # The working folder: one of this tool's own (a marker file in it), never a folder that was there before.
-    work = os.path.abspath(a.work or os.path.join(out, '_legomovie_shader_work'))
-    marker = os.path.join(work, '.legomovie_shader_work')
+    work = os.path.abspath(a.work or os.path.join(out, '_lb3_shader_work'))
+    marker = os.path.join(work, '.lb3_shader_work')
     xex = check_game(game)
     if release_layout():
         ensure_dxc(os.path.abspath(a.dxc_zip) if a.dxc_zip else '')
@@ -264,7 +263,7 @@ def main():
     start = time.time()
     containers = os.path.join(work, 'containers')
 
-    say('1/5 finding the shaders (Default.xex, then the archives GAME, GAME0 and GAME1: a few minutes)')
+    say('1/5 finding the shaders (Default.xex, then the archives GAME to GAME2: a few minutes)')
     image = os.path.join(work, 'image.bin')
     run([prog['xex_unpack'], xex, image], what='xex_unpack (Default.xex\'s image)')
     py('renut_shader_dump.py', '--image', image, '--out', containers)
@@ -317,7 +316,7 @@ def main():
         shutil.rmtree(work, ignore_errors=True)
     say('done in %.0f s: %d shaders (%d vertex inputs, %d literals), %.1f MB' %
         (time.time() - start, n, inputs, literals, os.path.getsize(target) / 1048576))
-    print('\nCopy %s\nto sdmc:/switch/legomovie-nx/deko3d_glsl.bin on your SD card (beside legomovie-nx.nro).\n'
+    print('\nCopy %s\nto sdmc:/switch/legobatman3-nx/deko3d_glsl.bin on your SD card (beside legobatman3-nx.nro).\n'
           'It is made from your game: keep it to yourself.' % target)
 
 

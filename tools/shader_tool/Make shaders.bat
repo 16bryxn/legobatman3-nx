@@ -1,5 +1,5 @@
 @echo off
-rem legomovie-nx: makes deko3d_glsl.bin (the game's shaders for the Switch) from your own The LEGO Movie Videogame files.
+rem legobatman3-nx: makes deko3d_glsl.bin (the game's shaders for the Switch) from your own LEGO Batman 3: Beyond Gotham files.
 rem Drag the folder of your extracted disc onto this file, or run it and type the folder.
 setlocal
 cd /d "%~dp0"
@@ -10,7 +10,7 @@ if errorlevel 1 (
   exit /b 1
 )
 set "GAME=%~1"
-if "%GAME%"=="" set /p "GAME=Folder of your extracted The LEGO Movie Videogame disc (it has Default.xex and GAME.DAT): "
-python "%~dp0tools\legomovie_switch_shaders.py" --game "%GAME%"
+if "%GAME%"=="" set /p "GAME=Folder of your extracted LEGO Batman 3: Beyond Gotham disc (it has Default.xex and GAME.DAT): "
+python "%~dp0tools\lb3_switch_shaders.py" --game "%GAME%"
 echo.
 pause

@@ -1,32 +1,33 @@
-legomovie-nx: The LEGO Movie Videogame on the Nintendo Switch -- installation guide
-=====================================================================================
+legobatman3-nx: LEGO Batman 3: Beyond Gotham on the Nintendo Switch -- installation guide
+========================================================================================
 
-For version 0.1.0 (2026-12-23).
+For version 0.1.0 (2026-12-25).
 
 You need
 --------
 1. A Switch that runs homebrew under Atmosphere, with a homebrew menu (Sphaira, or the hbmenu that comes with
    Atmosphere).
-2. Your own copy of The LEGO Movie Videogame for the Xbox 360 (the disc), extracted to files. Nothing of the game
+2. Your own copy of LEGO Batman 3: Beyond Gotham for the Xbox 360 (the disc), extracted to files. Nothing of the game
    comes with this port.
    - Extract the disc image (ISO) to a folder with an XISO tool (extract-xiso, or another tool that writes the files
-     as they are). The folder must contain Default.xex, GAME.HDR, GAME.DAT, GAME0.HDR, GAME0.DAT, GAME1.HDR and
-     GAME1.DAT.
+     as they are). The folder must contain Default.xex, GAME.DAT, GAME0.DAT, GAME1.DAT and GAME2.DAT (this game has
+     no .HDR files).
    - Do not apply a title update to Default.xex. The port is built from the disc's own Default.xex.
-3. About 6 GB free on the SD card for the game, plus about 1 GB for the shader cache. No game file is over 4 GB, so
-   FAT32 cards work too.
+3. About 7.5 GB free on the SD card for the game, plus about 1 GB for the shaders and their cache. No game file is
+   over 4 GB, so FAT32 cards work too.
 4. A Windows PC, once, to make the shaders (next sections).
 
 What goes where
 ---------------
 Copy the package's COPY_TO_SD folder to the root of the SD card. The result:
 
-sdmc:/switch/legomovie-nx/legomovie-nx.nro   the program
-sdmc:/switch/legomovie-nx/legomovie.toml     your settings (optional: delete it and the next start writes it again)
-sdmc:/switch/legomovie-nx/game_root/         your game files: Default.xex, GAME.HDR, GAME.DAT, GAME0.HDR, GAME0.DAT,
-                                             GAME1.HDR, GAME1.DAT (and the rest of the disc's files, as they are)
-sdmc:/switch/legomovie-nx/deko3d_glsl.bin    the game's shaders, made on your PC from your own game files (next
-                                             section)
+sdmc:/switch/legobatman3-nx/legobatman3-nx.nro   the program
+sdmc:/switch/legobatman3-nx/legobatman3.toml     your settings (optional: delete it and the next start writes it
+                                                 again)
+sdmc:/switch/legobatman3-nx/game_root/           your game files: Default.xex, GAME.DAT, GAME0.DAT, GAME1.DAT,
+                                                 GAME2.DAT (and the rest of the disc's files, as they are)
+sdmc:/switch/legobatman3-nx/deko3d_glsl.bin      the game's shaders, made on your PC from your own game files (next
+                                                 section)
 
 The shaders (once, on a Windows PC)
 -----------------------------------
@@ -35,11 +36,11 @@ The package has no shader of the game in it. The shader_tool folder makes them f
 1. Install Python 3 (python.org; tick "Add python.exe to PATH") and the Microsoft Visual C++ 2015-2022
    Redistributable (x64), if they are not on the PC already.
 2. Double-click shader_tool\Make shaders.bat and give it your extracted game's folder (the one with Default.xex and
-   GAME.DAT), or drag that folder onto the .bat. It finds about 7,600 shaders, translates them and packs them, which
-   takes 20 minutes to an hour. It ends with "done". The first time, it downloads Microsoft's DirectX Shader Compiler
-   (31 MB, from Microsoft's GitHub page), so be online. To run it offline, see shader_tool\README.txt.
-3. Copy the file it made, shader_tool\SD_CARD\switch\legomovie-nx\deko3d_glsl.bin, to sdmc:/switch/legomovie-nx/
-   (beside legomovie-nx.nro).
+   GAME.DAT), or drag that folder onto the .bat. It finds about 11,800 shaders, translates them and packs them, which
+   takes 30 minutes to an hour and a half. It ends with "done". The first time, it downloads Microsoft's DirectX
+   Shader Compiler (31 MB, from Microsoft's GitHub page), so be online. To run it offline, see shader_tool\README.txt.
+3. Copy the file it made, shader_tool\SD_CARD\switch\legobatman3-nx\deko3d_glsl.bin, to sdmc:/switch/legobatman3-nx/
+   (beside legobatman3-nx.nro).
 
 The file is made from your game: keep it to yourself, like the game files. Without it the game has nothing to draw
 with. Make it again only if a new version of the port says so.
@@ -47,31 +48,36 @@ with. Make it again only if a new version of the port says so.
 Launching
 ---------
 The game needs the whole of the Switch's memory, which the album (applet) launch does not give. Use one of these:
-- A forwarder: in Sphaira, find legomovie-nx in the homebrew list, press the options button and choose "Install
+- A forwarder: in Sphaira, find legobatman3-nx in the homebrew list, press the options button and choose "Install
   Forwarder". From then on, start the game from its icon on the HOME menu.
-- Title takeover: hold R while starting any retail game, then pick legomovie-nx in the homebrew menu.
+- Title takeover: hold R while starting any retail game, then pick legobatman3-nx in the homebrew menu.
+
+CPU cores: the game's own threads run on three cores. When the launch gives the process the fourth core too (a
+forwarder whose settings allow all four cores, 0-3), the port moves its graphics command work there, which measured
+clearly faster on a console. With three cores it still runs, a little slower.
+
+Clocks: it was tested handheld at CPU 1428 MHz and memory 1600 MHz with sys-clk. A GPU clock of 768 MHz helps the
+heaviest scenes. Stock clocks work, slower.
 
 The first minutes
 -----------------
-Each shader variant is compiled the first time it is drawn, in the background, and kept in sdmc:/switch/legomovie-nx/
-cache/. The first play-through of each area can hitch briefly while that happens. Later ones do not.
-
-If a loading screen ever stays up for good, close the game (HOME, then X) and start it again. That is a known issue,
-and the next start loads normally.
+Each shader variant is compiled the first time it is drawn, in the background, and kept in
+sdmc:/switch/legobatman3-nx/cache/. The first play-through of each area can hitch briefly while that happens. Later
+ones do not.
 
 Settings
 --------
-legomovie.toml holds the player's options, each with a comment: the frame-rate cap (frame_cap, "30" by default),
+legobatman3.toml holds the player's options, each with a comment: the frame-rate cap (frame_cap, "30" by default),
 the button layout (by position as on an Xbox pad, or by letter), the Joy-Con grip, per-player button mapping, and
 banjo_show_fps (the frame rate in the corner). Everything else is built into the NRO.
 
 Reporting a problem
 -------------------
-1. In legomovie.toml, add these two lines:
+1. In legobatman3.toml, add these two lines:
        log_level = "info"
        log_file_writer = true
-2. Reproduce the problem, then open an issue on the GitHub page with the files from sdmc:/switch/legomovie-nx/logs/,
-   what you did, and your clocks and launch method (forwarder or title takeover).
+2. Reproduce the problem, then open an issue on the GitHub page with the files from sdmc:/switch/legobatman3-nx/logs/,
+   what you did, and your clocks and launch method (forwarder or title takeover, three or four cores).
 3. Set the two lines back (or delete them) to play without logs: logging costs speed.
 A crash writes logs/rex/rex_crash.log even with logging off.
 

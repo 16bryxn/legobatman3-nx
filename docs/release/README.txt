@@ -1,7 +1,7 @@
-legomovie-nx: The LEGO Movie Videogame (Xbox 360, title 57520841) on the Nintendo Switch
-=========================================================================================
+legobatman3-nx: LEGO Batman 3: Beyond Gotham (Xbox 360, title 57520845) on the Nintendo Switch
+==============================================================================================
 
-Version 0.1.0 (2026-12-23): the first release. Experimental.
+Version 0.1.0 (2026-12-25): the first release. Experimental.
 
 A static recompilation of the Xbox 360 game's code to native ARM code for the Switch, with a Direct3D-level renderer
 on deko3d (the Switch's own graphics API). It is not an emulator: the game's PowerPC code was translated ahead of
@@ -13,34 +13,37 @@ INSTALL.txt has the steps.
 
 State
 -----
-- The game plays on a real Switch (handheld, CPU 1428 MHz, memory 1600 MHz, GPU at stock): the picture, music,
-  voices, effects and cutscenes are right.
-- Speed: a steady 30 frames a second, with slowdowns to about 20 in the busiest scenes. The first time an area
-  appears, its new shader variants compile in the background and can hitch briefly. They are cached on the SD card,
-  so it does not happen again.
-- The build is profile-guided and link-time optimised (trained on two console play sessions), with hand-written
-  native code for the game's asset decompressor and cutscene video decoder.
+- The game plays on a real Switch (handheld, CPU 1428 MHz, memory 1600 MHz): the picture, music, voices, effects and
+  cutscenes are right.
+- Speed: 30 frames a second in most places, with dips into the mid 20s in the heaviest scenes. The first time an
+  area appears, its new shader variants compile in the background and can hitch briefly. They are cached on the SD
+  card, so it does not happen again.
+- The build is profile-guided and link-time optimised (trained on two console play sessions), with machine-optimised
+  copies of the game's hottest functions and hand-written native code for Direct3D's constant and state writers.
+- The game uses all four CPU cores when the launcher gives them (INSTALL.txt, "Launching").
 - Not supported: online play, title updates. DLC is untested.
 
 Known issues
 ------------
-- Now and then a loading screen never finishes. Restart the game; the next start loads normally.
-- Slowdowns to about 20 fps in busy scenes. A higher CPU clock helps, if your setup allows it.
+- Dips into the mid 20s in the busiest scenes (many characters, effects and large open areas): the game's own CPU
+  work runs out of time there. A higher CPU clock helps, and a GPU clock of 768 MHz helps the heaviest scenes.
+- Brief hitches the first time an area appears (the shader variants compiling; see above).
 To report a bug: INSTALL.txt, "Reporting a problem".
 
 Credits
 -------
 This port stands on the work of many projects and people:
 
-- renut_nx_ultimate_base and the Switch ports by ChanseyIsTheBest: the base this port was cut from, with the fixes and
-  optimisations collected from every port before it.
+- legomovie-nx, the same author's port of The LEGO Movie Videogame: this port was cloned from it.
+- renut_nx_ultimate_base and the Switch ports by ChanseyIsTheBest: the base legomovie-nx was cut from, with the fixes
+  and optimisations collected from every port before it.
 - ReXGlue SDK by Tom Clay, with portions from Xenia (Ben Vanik and the Xenia contributors): the recompiler and the
   Xbox 360 runtime. BSD-3-Clause.
 - reNut by masterspike52: the Direct3D-level renderer. XenosRecomp by hedge-dev and contributors: the shader
   translator. MIT.
 - nfsmw-nx by StevensND (the SDK's Switch layer, the profiling and PGO method), NFSMW Recompiled by madelrandel-blip,
-  masseffect-nx by NebadasSwifty, NetherSX2_nx by NaGaa95 (MIT), and every port whose fixes the base carries
-  (THIRD_PARTY_NOTICES.md lists them).
+  masseffect-nx by NebadasSwifty, NetherSX2_nx by NaGaa95 (the four-core layout; MIT), and every port whose fixes the
+  base carries (THIRD_PARTY_NOTICES.md lists them).
 - lego-lord-of-the-rings-nx by g-brrzzn, lswtcs-nx and legobatman-recomp by surblazer: the other LEGO ports, read
   for their ideas (nothing of their code is copied). recomp-playbook by g-brrzzn (MIT).
 - plume, uam, deko3d and libnx (switchbrew, devkitPro), devkitA64, Dear ImGui, LZ4, ZXC, FFmpeg and libmspack
@@ -54,8 +57,8 @@ are MIT, as their folders say. The source of this exact build is published with 
 libmspack are LGPL: the source and docs/building.md have everything needed to rebuild and relink the NRO with a
 modified version of them.
 
-No affiliation with Microsoft, Nintendo, Warner Bros. Games, TT Games or the LEGO Group. LEGO and The LEGO Movie are
-trademarks of their owners. Running homebrew requires custom firmware, which violates Nintendo's terms of service and
-can get a console banned: your call.
+No affiliation with Microsoft, Nintendo, Warner Bros. Games, TT Games, DC or the LEGO Group. LEGO, LEGO Batman 3:
+Beyond Gotham, Batman and the DC characters are trademarks of their owners. Running homebrew requires custom firmware,
+which violates Nintendo's terms of service and can get a console banned: your call.
 
 Made with help from Claude (Anthropic).

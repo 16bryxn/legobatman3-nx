@@ -60,3 +60,14 @@ the base's file unchanged; this port's changes to base files are listed here as 
 |---|---|---|
 | `app/thirdparty/reblue-XenosRecomp/thirdparty/dxc-bin/bin/x64/*`, `lib/x64/*` | Microsoft's DirectX Shader Compiler release v1.10.2611 (`dxc_2026_11_26.zip`, 32,522,444 bytes, SHA-256 c3a3a2ae487b80907671eb2b141749a875fe316f50de228d1bf20eb96374f113), the zip ncaa14-nx fetched (`D:\ncaa14\ref`, copied to `D:\legomovie\ref\dxc_2026_11_26`) | Authenticode: Microsoft Corporation, valid (checked 2026-12-22). Ignored by git (XenosRecomp's `.gitignore`: `bin/`, `x64/`); a fresh clone needs the same copy. NCSA / MIT / Apache-2.0 and the DXIL redistribution terms (`dxc-bin/NOTICE.md`): if a release ever ships `dxcompiler.dll` / `dxil.dll`, their licence texts go with it |
 | `out/glslang/StandAlone/glslangValidator.exe` | built by `tools/build_glslang.bat` from the SDK's glslang | host tool for the EDRAM shaders; not shipped |
+
+## legobatman3-nx (2026-12-24/25)
+
+- The whole repository was cloned from legomovie-nx (the same author's port, GPL-3.0; its history kept, 48c2371b).
+  Everything above holds for it unchanged.
+- Written here for LEGO Batman 3: the renderer map (`tools/renut_hook_map_lb3.txt`, `tools/renut_device_data_lb3.txt`,
+  `tools/renut_hook_remap_lb3.py`), the version -6 archive index reader in `tools/tt_dat_shaders.cpp`, the semaphore
+  default, the cached level readback, the depth encoder clamp, the shader tool's and the packager's names
+  (`tools/lb3_switch_shaders.py`, `tools/package_release_lb3.py`), and the icon (`tools/switch/icon/make_icon_lb3.py`:
+  drawn by code, no game art and no logo).
+- The four-core layout (the command stage on core 3) is NetherSX2_nx's idea by NaGaa95 (MIT), as the base carries it.
