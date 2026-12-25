@@ -147,3 +147,12 @@ docs/provenance.md's.
   sits in the copies of their callers (n_82633A20, n_8267E060, n_82692700, ...), compared with them; the two state
   flush natives are in no copy yet (their callers are not copies). Picture in both runs as before (captures).
 - post_codegen again with the 215-copy list, then training build 2 (tools/session_scripts/build_switch_pgo_gen.bat).
+- Training build 2 (app/out/switch-pgo-gen, generate, LTO, in place): exit 0, peak 82.4 %; NRO 203,687,472 bytes (md5
+  bbca38a97a7a); 215 copies in place; the "rex_ctx_reg used for multiple global register variables" LTO notes as in
+  legomovie-nx's training build 2; fixed_ctx_check: 100,216 game functions, 0 change x27, 0 host calls without
+  RexGuestCall. ELF in builds/run2_elf.
+- emu_gen2 (Ryujinx, 420 s, profiler off): title reached, the constant writers' native ON, only the two
+  ResolvePath(update:\) errors, pgo stream written (deleted: not for the merge); cache 2: 0 draws waited for a
+  compile (73 with cache 1 in emu_cache1).
+- builds/run2_SD (changed files only): legobatman3-nx.nro, deko3d_shaders.bin + .idx, STEPS.txt. Run 1's toml (profiler
+  on) stays on the SD.
