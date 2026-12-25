@@ -9,7 +9,7 @@ switch_perf_count_calls = false
 
 # Frame rate cap: "Game" (the game's own presentation interval, as on the Xbox 360), "Off" (no cap) or a number of
 # frames a second (30 to 60).
-frame_cap = "30"  # legomovie-nx (2026-12-22, the user): a steady 30
+frame_cap = "30"  # a steady 30
 
 # Face buttons by position, as on an Xbox pad (bottom = A). false = by letter.
 input_xbox_layout = true
